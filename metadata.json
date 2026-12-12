@@ -1,0 +1,8 @@
+{
+  "name": "Remix ACMS Citizen",
+  "description": "ACMS Citizen consular services mobile login and portal with authentic Afghan heritage branding and secure authentication.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

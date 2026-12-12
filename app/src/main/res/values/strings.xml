@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">ACMS Citizen</string>
+    <string name="official_emirate_title">امارت اسلامی افغانستان</string>
+    <string name="acms_acronym">ACMS</string>
+    <string name="cd_afghan_flag">Flag of the Islamic Emirate of Afghanistan attached to flagpole</string>
+    <string name="cd_iea_emblem">Official emblem of the Islamic Emirate of Afghanistan</string>
+    <string name="cd_historical_background">Historical Afghan architecture background</string>
+</resources>
