@@ -5,8 +5,8 @@
 **سامانه خدمات قونسلی شهروندان — امارت اسلامی افغانستان**  
 **Consular Services Mobile Portal — Islamic Emirate of Afghanistan**
 
-[![Download APK](https://img.shields.io/badge/Download-APK%20(Android)-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Farhadaa11/acms-app/releases/latest/download/ACMS-Citizen.apk)
-[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-0D47A1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Farhadaa11/acms-app/releases)
+[![Download APK](https://img.shields.io/badge/Download-APK%20(Android)-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
+[![View Assets](https://img.shields.io/badge/APK%20Folder-assets%2F-0D47A1?style=for-the-badge&logo=github&logoColor=white)](./assets/ACMS-Citizen.apk)
 
 **طراحی و توسعه / Developed by:** **مهندس فرهاد علیزهی (Eng. Farhad Alizahi)**
 
@@ -16,15 +16,14 @@
 
 ## 📥 دانلود مستقیم اپلیکیشن (Download APK)
 
-برای نصب مستقیم اپلیکیشن روی گوشی اندروید خود، از لینک زیر استفاده کنید:
+فایل نصبی اپلیکیشن به‌صورت مستقیم در پوشه `assets/` قرار دارد و با کلیک روی لینک زیر بلافاصله دانلود می‌شود:
 
-- **دانلود مستقیم آخرین نسخه (Direct APK Download):**  
-  👉 [ACMS-Citizen.apk](https://github.com/Farhadaa11/acms-app/releases/latest/download/ACMS-Citizen.apk)
-- **صفحه تمامی نسخه‌ها (All Releases):**  
-  👉 [github.com/Farhadaa11/acms-app/releases](https://github.com/Farhadaa11/acms-app/releases)
+- **دانلود مستقیم فایل APK (Direct Download):**  
+  👉 [ACMS-Citizen.apk](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
+- **مشاهده فایل در مخزن:**  
+  👉 [assets/ACMS-Citizen.apk](./assets/ACMS-Citizen.apk)
 
-> **نکته نصب:** پس از دانلود فایل `ACMS-Citizen.apk`، در صورت نیاز گزینه **Install from Unknown Sources** (نصب از منابع ناشناس) را در تنظیمات گوشی اندروید فعال کرده و فایل را نصب کنید.  
-> *(اگر هنوز فایل APK در بخش Releases ظاهر نشده است، چند دقیقه پس از Push شدن کد به گیت‌هاب صبر کنید تا GitHub Actions به‌صورت خودکار فایل APK را بسازد و منتشر کند.)*
+> **نحوه نصب روی اندروید:** پس از دانلود `ACMS-Citizen.apk`، فایل را باز کرده و در صورت درخواست سیستم، گزینه **Install from Unknown Sources** (نصب از منابع ناشناس) را تأیید کنید.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "Remix ACMS Citizen",
-  "description": "ACMS Citizen consular services Android app by Eng. Farhad Alizahi (مهندس فرهاد علیزهی). Download APK: https://github.com/Farhadaa11/acms-app/releases/latest/download/ACMS-Citizen.apk",
+  "description": "ACMS Citizen consular services Android app by Eng. Farhad Alizahi (مهندس فرهاد علیزهی). Download APK: https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
