@@ -20,7 +20,6 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    buildConfigField("String", "ACMS_API_BASE_URL", "\"https://acms-api.mfa.gov.af/v1/\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

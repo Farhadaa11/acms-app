@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.auth.IdentifierValidationError
 import com.example.auth.PasswordValidationError
+import com.example.auth.PhoneRegion
 import com.example.auth.RegistrationFieldError
 import com.example.localization.AcmsLanguage
 import com.example.localization.AcmsStringCatalog
@@ -106,8 +107,13 @@ fun AcmsLoginScreen(
     onForgotPasswordClick: () -> Unit,
     onRegisterFullNameChanged: (String) -> Unit,
     onRegisterDocumentChanged: (String) -> Unit,
+    onRegisterPhoneRegionSelected: (PhoneRegion) -> Unit,
     onRegisterSubmit: () -> Unit,
     onBackToWelcome: () -> Unit,
+    onMfaCodeChanged: (String) -> Unit = {},
+    onMfaSubmit: () -> Unit = {},
+    onFaceCompleteCheck: () -> Unit = {},
+    onCancelChallenge: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val strings = remember(uiState.language) { AcmsStringCatalog.forLanguage(uiState.language) }
@@ -200,7 +206,12 @@ fun AcmsLoginScreen(
                             onForgotPasswordClick = onForgotPasswordClick,
                             onRegisterFullNameChanged = onRegisterFullNameChanged,
                             onRegisterDocumentChanged = onRegisterDocumentChanged,
+                            onRegisterPhoneRegionSelected = onRegisterPhoneRegionSelected,
                             onRegisterSubmit = onRegisterSubmit,
+                            onMfaCodeChanged = onMfaCodeChanged,
+                            onMfaSubmit = onMfaSubmit,
+                            onFaceCompleteCheck = onFaceCompleteCheck,
+                            onCancelChallenge = onCancelChallenge,
                             modifier = Modifier.weight(1.05f),
                         )
                     }
@@ -224,7 +235,12 @@ fun AcmsLoginScreen(
                         onForgotPasswordClick = onForgotPasswordClick,
                         onRegisterFullNameChanged = onRegisterFullNameChanged,
                         onRegisterDocumentChanged = onRegisterDocumentChanged,
+                        onRegisterPhoneRegionSelected = onRegisterPhoneRegionSelected,
                         onRegisterSubmit = onRegisterSubmit,
+                        onMfaCodeChanged = onMfaCodeChanged,
+                        onMfaSubmit = onMfaSubmit,
+                        onFaceCompleteCheck = onFaceCompleteCheck,
+                        onCancelChallenge = onCancelChallenge,
                         modifier = Modifier.widthIn(max = 460.dp),
                     )
                 }
@@ -290,7 +306,12 @@ private fun AcmsAuthCard(
     onForgotPasswordClick: () -> Unit,
     onRegisterFullNameChanged: (String) -> Unit,
     onRegisterDocumentChanged: (String) -> Unit,
+    onRegisterPhoneRegionSelected: (PhoneRegion) -> Unit,
     onRegisterSubmit: () -> Unit,
+    onMfaCodeChanged: (String) -> Unit,
+    onMfaSubmit: () -> Unit,
+    onFaceCompleteCheck: () -> Unit,
+    onCancelChallenge: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -361,21 +382,190 @@ private fun AcmsAuthCard(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            AnimatedContent(
-                targetState = uiState.activeTab,
-                label = "AuthTabContent",
-            ) { tab ->
-                when (tab) {
-                    AuthTab.LOGIN -> {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            IdentifierField(
-                                value = uiState.identifier,
-                                onValueChange = onIdentifierChanged,
-                                strings = strings,
-                                error = uiState.identifierError,
-                                enabled = !uiState.isSubmitting,
-                                imeAction = ImeAction.Next,
+            val mfaChallenge = uiState.mfaChallenge
+            val faceChallenge = uiState.faceChallenge
+            if (mfaChallenge != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mfa_challenge_card"),
+                ) {
+                    Text(
+                        text = strings.mfaTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = strings.mfaDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    AcmsOutlinedField(
+                        value = mfaChallenge.code,
+                        onValueChange = onMfaCodeChanged,
+                        label = strings.mfaCodeLabel,
+                        placeholder = strings.mfaCodeHint,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Lock,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
                             )
+                        },
+                        errorText = if (mfaChallenge.codeError) strings.errorMfaCodeFormat else null,
+                        enabled = !uiState.isSubmitting,
+                        imeAction = ImeAction.Done,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                            autoCorrectEnabled = false,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
+                            focusManager.clearFocus()
+                            onMfaSubmit()
+                        }),
+                        fieldTestTag = "mfa_code_input",
+                    )
+                    AnimatedVisibility(visible = uiState.authError != null) {
+                        uiState.authError?.let { err ->
+                            AuthStatusBanner(
+                                message = resolveAuthErrorMessage(err, strings, uiState.authRetryAfterSeconds),
+                                isError = true,
+                                modifier = Modifier
+                                    .padding(top = 10.dp)
+                                    .testTag("auth_error_banner"),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            focusManager.clearFocus()
+                            onMfaSubmit()
+                        },
+                        enabled = !uiState.isSubmitting,
+                        shape = AcmsButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("mfa_verify_button"),
+                    ) {
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Text(strings.mfaVerifyButton, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = onCancelChallenge,
+                        enabled = !uiState.isSubmitting,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("mfa_cancel_button"),
+                    ) {
+                        Text(strings.mfaCancelButton, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            } else if (faceChallenge != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("face_challenge_card"),
+                ) {
+                    Text(
+                        text = strings.faceChallengeTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = strings.faceChallengeNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!faceChallenge.voiceCode.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "${strings.faceChallengeVoiceCodeLabel} ${faceChallenge.voiceCode}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    if (faceChallenge.steps.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "${strings.faceChallengeStepsLabel} ${faceChallenge.steps.joinToString(", ")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    AnimatedVisibility(visible = uiState.authError != null) {
+                        uiState.authError?.let { err ->
+                            AuthStatusBanner(
+                                message = resolveAuthErrorMessage(err, strings, uiState.authRetryAfterSeconds),
+                                isError = true,
+                                modifier = Modifier
+                                    .padding(top = 10.dp)
+                                    .testTag("auth_error_banner"),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = onFaceCompleteCheck,
+                        enabled = !uiState.isSubmitting,
+                        shape = AcmsButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("face_complete_button"),
+                    ) {
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Text(strings.faceChallengeCheckButton, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = onCancelChallenge,
+                        enabled = !uiState.isSubmitting,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("face_cancel_button"),
+                    ) {
+                        Text(strings.faceChallengeCancelButton, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            } else {
+                AnimatedContent(
+                    targetState = uiState.activeTab,
+                    label = "AuthTabContent",
+                ) { tab ->
+                    when (tab) {
+                        AuthTab.LOGIN -> {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                IdentifierField(
+                                    value = uiState.identifier,
+                                    onValueChange = onIdentifierChanged,
+                                    strings = strings,
+                                    error = uiState.identifierError,
+                                    enabled = !uiState.isSubmitting,
+                                    imeAction = ImeAction.Next,
+                                )
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -446,7 +636,7 @@ private fun AcmsAuthCard(
                             AnimatedVisibility(visible = uiState.authError != null) {
                                 uiState.authError?.let { err ->
                                     AuthStatusBanner(
-                                        message = resolveAuthErrorMessage(err, strings),
+                                        message = resolveAuthErrorMessage(err, strings, uiState.authRetryAfterSeconds),
                                         isError = true,
                                         modifier = Modifier
                                             .padding(top = 8.dp)
@@ -580,6 +770,22 @@ private fun AcmsAuthCard(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
+                            PhoneRegionSelector(
+                                label = strings.registerPhoneRegionLabel,
+                                afghanLabel = strings.regionAfghanistan,
+                                iranLabel = strings.regionIran,
+                                selectedRegion = uiState.registerPhoneRegion,
+                                enabled = !uiState.isSubmitting,
+                                onRegionSelected = onRegisterPhoneRegionSelected,
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            val regionPlaceholder = when (uiState.registerPhoneRegion) {
+                                PhoneRegion.AFGHANISTAN -> strings.afghanIdentifierPlaceholder
+                                PhoneRegion.IRAN -> strings.iranIdentifierPlaceholder
+                            }
+
                             IdentifierField(
                                 value = uiState.identifier,
                                 onValueChange = onIdentifierChanged,
@@ -587,6 +793,7 @@ private fun AcmsAuthCard(
                                 error = uiState.identifierError,
                                 enabled = !uiState.isSubmitting,
                                 imeAction = ImeAction.Next,
+                                placeholderOverride = regionPlaceholder,
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -608,7 +815,7 @@ private fun AcmsAuthCard(
                             AnimatedVisibility(visible = uiState.authError != null) {
                                 uiState.authError?.let { err ->
                                     AuthStatusBanner(
-                                        message = resolveAuthErrorMessage(err, strings),
+                                        message = resolveAuthErrorMessage(err, strings, uiState.authRetryAfterSeconds),
                                         isError = true,
                                         modifier = Modifier.padding(top = 10.dp),
                                     )
@@ -675,6 +882,7 @@ private fun AcmsAuthCard(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -708,6 +916,96 @@ private fun SegmentedTabButton(
 }
 
 @Composable
+private fun PhoneRegionSelector(
+    label: String,
+    afghanLabel: String,
+    iranLabel: String,
+    selectedRegion: PhoneRegion,
+    enabled: Boolean,
+    onRegionSelected: (PhoneRegion) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PhoneRegionOptionChip(
+                text = afghanLabel,
+                selected = selectedRegion == PhoneRegion.AFGHANISTAN,
+                enabled = enabled,
+                onClick = { onRegionSelected(PhoneRegion.AFGHANISTAN) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("region_afghanistan_button"),
+            )
+            PhoneRegionOptionChip(
+                text = iranLabel,
+                selected = selectedRegion == PhoneRegion.IRAN,
+                enabled = enabled,
+                onClick = { onRegionSelected(PhoneRegion.IRAN) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("region_iran_button"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhoneRegionOptionChip(
+    text: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline
+            },
+        ),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                ),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
 internal fun IdentifierField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -716,6 +1014,7 @@ internal fun IdentifierField(
     enabled: Boolean,
     imeAction: ImeAction,
     modifier: Modifier = Modifier,
+    placeholderOverride: String? = null,
 ) {
     val errorText = when (error) {
         IdentifierValidationError.EMPTY -> strings.errorEmptyIdentifier
@@ -727,7 +1026,7 @@ internal fun IdentifierField(
         value = value,
         onValueChange = onValueChange,
         label = strings.identifierLabel,
-        placeholder = strings.identifierPlaceholder,
+        placeholder = placeholderOverride ?: strings.identifierPlaceholder,
         leadingIcon = {
             Icon(
                 imageVector = Icons.Outlined.PhoneAndroid,
@@ -902,9 +1201,29 @@ internal fun AuthStatusBanner(
     }
 }
 
-internal fun resolveAuthErrorMessage(error: AuthUiError, strings: AcmsStrings): String = when (error) {
-    AuthUiError.INVALID_CREDENTIALS -> strings.errorInvalidCredentials
-    AuthUiError.RATE_LIMITED -> strings.errorRateLimited
-    AuthUiError.NETWORK_UNAVAILABLE -> strings.errorNetworkUnavailable
-    AuthUiError.SERVER_UNAVAILABLE -> strings.errorServerUnavailable
+internal fun resolveAuthErrorMessage(
+    error: AuthUiError,
+    strings: AcmsStrings,
+    retryAfterSeconds: Long? = null,
+): String {
+    val base = when (error) {
+        AuthUiError.BAD_REQUEST -> strings.errorBadRequest
+        AuthUiError.INVALID_CREDENTIALS -> strings.errorInvalidCredentials
+        AuthUiError.ACCOUNT_LOCKED -> strings.errorAccountLocked
+        AuthUiError.RATE_LIMITED -> strings.errorRateLimited
+        AuthUiError.ROLE_NOT_ALLOWED -> strings.errorRoleNotAllowed
+        AuthUiError.MFA_INVALID -> strings.errorMfaInvalid
+        AuthUiError.MFA_CHALLENGE_EXPIRED -> strings.errorMfaExpired
+        AuthUiError.INVALID_TOKEN -> strings.errorInvalidToken
+        AuthUiError.MFA_SETUP_REQUIRED -> strings.errorMfaSetupRequired
+        AuthUiError.MFA_DELIVERY_FAILED -> strings.errorMfaDeliveryFailed
+        AuthUiError.FACE_ENROLL_REQUIRED -> strings.errorFaceEnrollRequired
+        AuthUiError.NETWORK_UNAVAILABLE -> strings.errorNetworkUnavailable
+        AuthUiError.SERVER_UNAVAILABLE -> strings.errorServerUnavailable
+    }
+    return if (retryAfterSeconds != null && retryAfterSeconds > 0L) {
+        "$base (${strings.errorRetryAfterPrefix} $retryAfterSeconds)"
+    } else {
+        base
+    }
 }

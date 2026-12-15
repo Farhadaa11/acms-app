@@ -10,12 +10,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.core.network.AccessTokenProvider
+import com.example.core.network.RefreshedTokenPair
 import com.example.localization.AcmsLanguage
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -29,6 +31,12 @@ data class UserSession(
     val accessToken: String,
     val expiresAtEpochSec: Long,
     val displayName: String,
+    val refreshToken: String? = null,
+    val refreshExpiresAtEpochSec: Long? = null,
+    val roles: Set<String> = emptySet(),
+    val userId: String = "",
+    val username: String = "",
+    val active: Boolean = true,
 )
 
 data class LoginPreferencesSnapshot(
@@ -37,19 +45,40 @@ data class LoginPreferencesSnapshot(
     val rememberedIdentifier: String = "",
 )
 
-interface SessionStorage {
+interface SessionStorage : AccessTokenProvider {
     suspend fun saveSession(session: UserSession)
     suspend fun readValidSession(nowEpochSec: Long = System.currentTimeMillis() / 1000L): UserSession?
+    suspend fun readStoredSessionUnexpiredCheck(): UserSession? = readValidSession()
     suspend fun clearSession()
     val preferencesFlow: Flow<LoginPreferencesSnapshot>
     suspend fun saveLanguage(language: AcmsLanguage)
     suspend fun saveRememberMe(enabled: Boolean, identifier: String)
+
+    suspend fun updateTokens(
+        refreshed: RefreshedTokenPair,
+        nowEpochSec: Long = System.currentTimeMillis() / 1000L,
+    ) {
+        val current = readStoredSessionUnexpiredCheck() ?: readValidSession(nowEpochSec) ?: return
+        saveSession(
+            current.copy(
+                accessToken = refreshed.accessToken,
+                expiresAtEpochSec = refreshed.expiresAtEpochSec,
+                refreshToken = refreshed.refreshToken ?: current.refreshToken,
+                refreshExpiresAtEpochSec = refreshed.refreshExpiresAtEpochSec ?: current.refreshExpiresAtEpochSec,
+            ),
+        )
+    }
+
+    override suspend fun currentAccessToken(): String? = readValidSession()?.accessToken
+    override suspend fun currentRefreshToken(): String? =
+        (readStoredSessionUnexpiredCheck() ?: readValidSession())?.refreshToken
+    override suspend fun currentDeviceId(): String? = null
 }
 
 /**
- * Stores non-sensitive UI preferences in DataStore and encrypts sensitive session tokens
- * with an AndroidKeyStore AES-256-GCM key before persisting in MODE_PRIVATE storage.
- * Passwords are NEVER persisted anywhere.
+ * Stores non-sensitive UI preferences in DataStore and encrypts sensitive session tokens,
+ * refresh tokens, roles, user metadata, and generated device ID with an AndroidKeyStore AES-256-GCM key.
+ * Passwords and OTP codes are NEVER persisted anywhere.
  */
 class EncryptedSessionStore(
     private val context: Context,
@@ -65,6 +94,7 @@ class EncryptedSessionStore(
 
     // In-memory fallback used only when AndroidKeyStore is unavailable (e.g., JVM unit tests)
     private var ephemeralSession: UserSession? = null
+    private var ephemeralDeviceId: String? = null
 
     override val preferencesFlow: Flow<LoginPreferencesSnapshot> =
         context.acmsPrefsDataStore.data.map { prefs ->
@@ -93,11 +123,36 @@ class EncryptedSessionStore(
         }
     }
 
+    override suspend fun currentDeviceId(): String {
+        ephemeralDeviceId?.takeIf { InputValidator.isValidDeviceId(it) }?.let { return it }
+        val encrypted = securePrefs.getString(KEY_ENCRYPTED_DEVICE_ID, null)
+        if (encrypted != null) {
+            val decrypted = decryptWithKeystore(encrypted)
+            if (!decrypted.isNullOrBlank() && InputValidator.isValidDeviceId(decrypted)) {
+                return decrypted
+            }
+        }
+        val generated = UUID.randomUUID().toString()
+        val encryptedNew = encryptWithKeystore(generated)
+        if (encryptedNew != null) {
+            securePrefs.edit().putString(KEY_ENCRYPTED_DEVICE_ID, encryptedNew).apply()
+        } else {
+            ephemeralDeviceId = generated
+        }
+        return generated
+    }
+
     override suspend fun saveSession(session: UserSession) {
         val payload = listOf(
             encodeField(session.accessToken),
             session.expiresAtEpochSec.toString(),
             encodeField(session.displayName),
+            encodeField(session.refreshToken.orEmpty()),
+            (session.refreshExpiresAtEpochSec ?: 0L).toString(),
+            encodeField(session.roles.joinToString(",")),
+            encodeField(session.userId),
+            encodeField(session.username),
+            session.active.toString(),
         ).joinToString("|")
 
         val encrypted = encryptWithKeystore(payload)
@@ -111,16 +166,8 @@ class EncryptedSessionStore(
         }
     }
 
-    override suspend fun readValidSession(nowEpochSec: Long): UserSession? {
-        val cached = ephemeralSession
-        if (cached != null) {
-            return if (nowEpochSec < cached.expiresAtEpochSec) {
-                cached
-            } else {
-                ephemeralSession = null
-                null
-            }
-        }
+    override suspend fun readStoredSessionUnexpiredCheck(): UserSession? {
+        ephemeralSession?.let { return it }
 
         val encrypted = securePrefs.getString(KEY_ENCRYPTED_SESSION, null) ?: return null
         val decrypted = decryptWithKeystore(encrypted)
@@ -130,7 +177,7 @@ class EncryptedSessionStore(
         }
 
         val parts = decrypted.split("|")
-        if (parts.size != 3) {
+        if (parts.size !in setOf(3, 6, 9)) {
             clearSession()
             return null
         }
@@ -138,8 +185,26 @@ class EncryptedSessionStore(
         val token = decodeField(parts[0])
         val expiresAt = parts[1].toLongOrNull() ?: 0L
         val displayName = decodeField(parts[2])
+        val refreshToken = if (parts.size >= 6) decodeField(parts[3]).ifBlank { null } else null
+        val refreshExpiresAt = if (parts.size >= 6) {
+            parts[4].toLongOrNull()?.takeIf { it > 0L }
+        } else {
+            null
+        }
+        val roles = if (parts.size >= 6) {
+            decodeField(parts[5])
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet()
+        } else {
+            emptySet()
+        }
+        val userId = if (parts.size == 9) decodeField(parts[6]) else ""
+        val username = if (parts.size == 9) decodeField(parts[7]) else ""
+        val active = if (parts.size == 9) parts[8].toBooleanStrictOrNull() ?: true else true
 
-        if (token.isBlank() || nowEpochSec >= expiresAt) {
+        if (token.isBlank()) {
             clearSession()
             return null
         }
@@ -148,7 +213,24 @@ class EncryptedSessionStore(
             accessToken = token,
             expiresAtEpochSec = expiresAt,
             displayName = displayName,
+            refreshToken = refreshToken,
+            refreshExpiresAtEpochSec = refreshExpiresAt,
+            roles = roles,
+            userId = userId,
+            username = username,
+            active = active,
         )
+    }
+
+    override suspend fun readValidSession(nowEpochSec: Long): UserSession? {
+        val stored = readStoredSessionUnexpiredCheck() ?: return null
+        if (nowEpochSec >= stored.expiresAtEpochSec) {
+            if (stored.refreshToken.isNullOrBlank()) {
+                clearSession()
+            }
+            return null
+        }
+        return stored
     }
 
     override suspend fun clearSession() {
@@ -222,6 +304,7 @@ class EncryptedSessionStore(
         private const val KEY_ALIAS = "acms_citizen_session_aes_key_v1"
         private const val SECURE_PREFS_NAME = "acms_encrypted_session_store"
         private const val KEY_ENCRYPTED_SESSION = "session_blob_v1"
+        private const val KEY_ENCRYPTED_DEVICE_ID = "device_id_blob_v1"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
     }

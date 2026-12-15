@@ -1,33 +1,98 @@
 package com.example.auth
 
+import com.example.BuildConfig
+import com.example.core.network.AcmsAuthHeaderInterceptor
+import com.example.core.network.AcmsNetworkClientFactory
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import okhttp3.ConnectionSpec
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import okhttp3.Response
-import retrofit2.HttpException
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.POST
-import java.util.concurrent.TimeUnit
 
 @JsonClass(generateAdapter = true)
-data class LoginRequest(
-    @Json(name = "identifier") val identifier: String,
+data class MobileLoginRequest(
+    @Json(name = "username") val username: String,
     @Json(name = "password") val password: String,
+    @Json(name = "deviceId") val deviceId: String,
+    @Json(name = "deviceLabel") val deviceLabel: String,
+    @Json(name = "platform") val platform: String = "android",
+    @Json(name = "appVersion") val appVersion: String = BuildConfig.VERSION_NAME.take(20),
 )
 
 @JsonClass(generateAdapter = true)
-data class LoginResponse(
-    @Json(name = "access_token") val accessToken: String,
-    @Json(name = "expires_in") val expiresInSeconds: Long,
-    @Json(name = "citizen_name") val citizenName: String = "",
+data class MobileAuthResponse(
+    @Json(name = "accessToken") val accessToken: String? = null,
+    @Json(name = "refreshToken") val refreshToken: String? = null,
+    @Json(name = "expiresIn") val expiresIn: Long? = null,
+    @Json(name = "requestId") val requestId: String? = null,
+    @Json(name = "mfaRequired") val mfaRequired: Boolean = false,
+    @Json(name = "faceRequired") val faceRequired: Boolean = false,
+    @Json(name = "challengeId") val challengeId: String? = null,
+    @Json(name = "steps") val steps: List<String>? = null,
+    @Json(name = "voiceCode") val voiceCode: String? = null,
+    @Json(name = "expiresAt") val expiresAt: String? = null,
 )
 
+@JsonClass(generateAdapter = true)
+data class MfaVerifyRequest(
+    @Json(name = "challengeId") val challengeId: String,
+    @Json(name = "code") val code: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FaceCompleteRequest(
+    @Json(name = "challengeId") val challengeId: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class RefreshTokenRequest(
+    @Json(name = "refreshToken") val refreshToken: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class RefreshTokenResponse(
+    @Json(name = "accessToken") val accessToken: String = "",
+    @Json(name = "refreshToken") val refreshToken: String = "",
+    @Json(name = "expiresIn") val expiresIn: Long = 0L,
+    @Json(name = "requestId") val requestId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class LogoutRequest(
+    @Json(name = "refreshToken") val refreshToken: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class LogoutResponse(
+    @Json(name = "ok") val ok: Boolean = false,
+    @Json(name = "requestId") val requestId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class AuthMeResponse(
+    @Json(name = "user") val user: AuthMeUser? = null,
+    @Json(name = "requestId") val requestId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class AuthMeUser(
+    @Json(name = "id") val id: String = "",
+    @Json(name = "username") val username: String = "",
+    @Json(name = "fullName") val fullName: String = "",
+    @Json(name = "role") val role: String = "",
+    @Json(name = "active") val active: Boolean = false,
+)
+
+@JsonClass(generateAdapter = true)
+data class AcmsBackendErrorBody(
+    @Json(name = "error") val error: String? = null,
+    @Json(name = "code") val code: String? = null,
+    @Json(name = "requestId") val requestId: String? = null,
+)
+
+// Legacy DTOs retained only for unverified registration / password-recovery routes pending backend contracts.
 @JsonClass(generateAdapter = true)
 data class ForgotPasswordRequest(
     @Json(name = "identifier") val identifier: String,
@@ -48,69 +113,62 @@ data class ApiStatusResponse(
 )
 
 interface AuthApiService {
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
     @POST("auth/login")
-    suspend fun login(@Body request: LoginRequest): LoginResponse
+    suspend fun login(@Body request: MobileLoginRequest): MobileAuthResponse
 
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
+    @POST("auth/mfa/verify")
+    suspend fun verifyMfa(@Body request: MfaVerifyRequest): MobileAuthResponse
+
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
+    @POST("auth/face-complete")
+    suspend fun completeFaceChallenge(@Body request: FaceCompleteRequest): MobileAuthResponse
+
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
+    @POST("auth/refresh")
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): RefreshTokenResponse
+
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
+    @POST("auth/logout")
+    suspend fun logout(@Body request: LogoutRequest): LogoutResponse
+
+    @POST("auth/logout-all")
+    suspend fun logoutAll(): LogoutResponse
+
+    @GET("auth/me")
+    suspend fun getMe(): AuthMeResponse
+
+    @GET("auth/me")
+    suspend fun getMeWithToken(
+        @Header(AcmsAuthHeaderInterceptor.HEADER_AUTHORIZATION) bearerAuthorization: String,
+    ): AuthMeResponse
+
+    // Unverified legacy routes pending backend confirmation.
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
     @POST("auth/forgot-password")
     suspend fun forgotPassword(@Body request: ForgotPasswordRequest): ApiStatusResponse
 
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): ApiStatusResponse
 }
 
 /**
- * Builds a strict HTTPS-only Retrofit client using platform TLS trust anchors (no permissive TrustManager).
- * Never logs Authorization headers, passwords, cookies, or credential request bodies.
+ * Delegates to the shared [AcmsNetworkClientFactory] so all ACMS endpoints share one
+ * TLS-hardened OkHttp/Moshi/Retrofit configuration.
  */
 object NetworkClientFactory {
     fun createAuthApiService(
         baseUrl: String,
         allowLocalhostHttpForTest: Boolean = false,
+        networkFactory: AcmsNetworkClientFactory = AcmsNetworkClientFactory(),
     ): AuthApiService {
-        val isHttps = baseUrl.startsWith("https://", ignoreCase = true)
-        val isLoopbackTest = allowLocalhostHttpForTest &&
-            (baseUrl.startsWith("http://localhost", ignoreCase = true) ||
-                baseUrl.startsWith("http://127.0.0.1", ignoreCase = true))
-
-        require(isHttps || isLoopbackTest) {
-            "Cleartext HTTP is prohibited for ACMS authentication endpoints."
-        }
-
-        val connectionSpecs = if (isHttps) {
-            listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS)
-        } else {
-            listOf(ConnectionSpec.CLEARTEXT)
-        }
-
-        val okHttpClient = OkHttpClient.Builder()
-            .connectionSpecs(connectionSpecs)
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .addInterceptor(SecurityHeadersInterceptor())
-            .build()
-
-        val moshi = Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-
-        return Retrofit.Builder()
-            .baseUrl(baseUrl)
-            .client(okHttpClient)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .build()
+        return networkFactory
+            .createRetrofit(
+                baseUrl = baseUrl,
+                allowLocalhostHttpForTest = allowLocalhostHttpForTest,
+            )
             .create(AuthApiService::class.java)
-    }
-}
-
-private class SecurityHeadersInterceptor : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
-            .header("Accept", "application/json")
-            .header("Cache-Control", "no-store")
-            .build()
-        return chain.proceed(request)
     }
 }

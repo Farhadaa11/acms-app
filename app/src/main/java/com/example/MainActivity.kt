@@ -8,21 +8,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.auth.AuthRepository
-import com.example.auth.EncryptedSessionStore
-import com.example.auth.NetworkClientFactory
+import com.example.consular.ConsularRepository
+import com.example.core.di.AcmsAppContainer
 import com.example.ui.login.AcmsLoginScreen
 import com.example.ui.login.AcmsWelcomeScreen
 import com.example.ui.login.AuthTab
 import com.example.ui.login.ForgotPasswordScreen
 import com.example.ui.login.LoginViewModel
 import com.example.ui.login.PortalHomeScreen
+import com.example.ui.services.ConsularServicesScreen
+import com.example.ui.services.ConsularServicesViewModel
 import com.example.ui.theme.AcmsCitizenTheme
 
 object AcmsRoutes {
@@ -30,6 +32,7 @@ object AcmsRoutes {
     const val ROUTE_LOGIN = "login"
     const val ROUTE_FORGOT_PASSWORD = "forgot_password"
     const val ROUTE_PORTAL = "portal"
+    const val ROUTE_SERVICES = "consular_services"
 }
 
 class MainActivity : ComponentActivity() {
@@ -37,16 +40,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val sessionStore = EncryptedSessionStore(applicationContext)
-        val authApi = NetworkClientFactory.createAuthApiService(BuildConfig.ACMS_API_BASE_URL)
-        val authRepository = AuthRepository(authApi, sessionStore)
+        val container = AcmsAppContainer(applicationContext)
 
         setContent {
             val viewModel: LoginViewModel = viewModel(
-                factory = LoginViewModel.Factory(authRepository, sessionStore),
+                factory = LoginViewModel.Factory(
+                    authRepository = container.authRepository,
+                    sessionStorage = container.sessionStore,
+                    systemHealthRepository = container.systemHealthRepository,
+                    sessionManager = container.sessionManager,
+                ),
+            )
+            val consularViewModel: ConsularServicesViewModel = viewModel(
+                factory = ConsularServicesViewModel.Factory(container.consularRepository),
             )
             AcmsCitizenTheme {
-                AcmsCitizenApp(viewModel = viewModel)
+                AcmsCitizenApp(
+                    viewModel = viewModel,
+                    consularViewModel = consularViewModel,
+                )
             }
         }
     }
@@ -55,8 +67,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AcmsCitizenApp(
     viewModel: LoginViewModel,
+    consularViewModel: ConsularServicesViewModel? = null,
 ) {
+    val context = LocalContext.current
+    val activeConsularViewModel = consularViewModel ?: viewModel(
+        factory = ConsularServicesViewModel.Factory(
+            AcmsAppContainer(context.applicationContext).consularRepository,
+        ),
+    )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val consularUiState by activeConsularViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
 
     LaunchedEffect(uiState.session) {
@@ -95,6 +115,13 @@ fun AcmsCitizenApp(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToServices = {
+                        navController.navigate(AcmsRoutes.ROUTE_SERVICES) {
+                            launchSingleTop = true
+                        }
+                    },
+                    serverHealthStatus = uiState.serverHealthStatus,
+                    onRefreshServerHealth = viewModel::refreshServerHealth,
                 )
             }
 
@@ -116,8 +143,13 @@ fun AcmsCitizenApp(
                     },
                     onRegisterFullNameChanged = viewModel::onRegisterFullNameChanged,
                     onRegisterDocumentChanged = viewModel::onRegisterDocumentChanged,
+                    onRegisterPhoneRegionSelected = viewModel::onRegisterPhoneRegionSelected,
                     onRegisterSubmit = viewModel::submitRegistration,
                     onBackToWelcome = { navController.popBackStack() },
+                    onMfaCodeChanged = viewModel::onMfaCodeChanged,
+                    onMfaSubmit = viewModel::submitMfaVerification,
+                    onFaceCompleteCheck = viewModel::submitFaceChallengeCompletion,
+                    onCancelChallenge = viewModel::cancelAuthChallenge,
                 )
             }
 
@@ -134,6 +166,27 @@ fun AcmsCitizenApp(
                 PortalHomeScreen(
                     uiState = uiState,
                     onLogout = viewModel::logout,
+                    onLogoutAll = viewModel::logoutAll,
+                    onRefreshProfile = viewModel::refreshCurrentUser,
+                    onOpenConsularServices = {
+                        navController.navigate(AcmsRoutes.ROUTE_SERVICES) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+
+            composable(AcmsRoutes.ROUTE_SERVICES) {
+                ConsularServicesScreen(
+                    language = uiState.language,
+                    uiState = consularUiState,
+                    onLanguageSelected = viewModel::selectLanguage,
+                    onSelectService = activeConsularViewModel::selectService,
+                    onFieldChanged = activeConsularViewModel::onFieldValueChanged,
+                    onTrackingCodeChanged = activeConsularViewModel::onTrackingCodeChanged,
+                    onSubmitServiceRequest = activeConsularViewModel::submitServiceRequest,
+                    onCheckServiceResult = activeConsularViewModel::checkServiceResult,
+                    onNavigateBack = { navController.popBackStack() },
                 )
             }
         }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.repository.MobileHealthStatus
 import com.example.localization.AcmsLanguage
 import com.example.localization.AcmsStringCatalog
 import com.example.ui.components.AcmsBrandHeader
@@ -67,6 +69,9 @@ fun AcmsWelcomeScreen(
     onLanguageSelected: (AcmsLanguage) -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
+    onNavigateToServices: () -> Unit = {},
+    serverHealthStatus: MobileHealthStatus = MobileHealthStatus.Idle,
+    onRefreshServerHealth: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val strings = remember(selectedLanguage) { AcmsStringCatalog.forLanguage(selectedLanguage) }
@@ -107,11 +112,33 @@ fun AcmsWelcomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val healthSuffix = when (serverHealthStatus) {
+                        MobileHealthStatus.Idle -> ""
+                        MobileHealthStatus.Checking -> " • ${strings.serverHealthChecking}"
+                        MobileHealthStatus.Healthy -> " • ${strings.serverHealthOnline}"
+                        MobileHealthStatus.Unconfigured -> " • ${strings.serverHealthUnconfigured}"
+                        MobileHealthStatus.Degraded,
+                        MobileHealthStatus.NetworkUnavailable,
+                        MobileHealthStatus.ServerUnavailable -> " • ${strings.serverHealthUnavailable}"
+                    }
+                    val badgeTint = when (serverHealthStatus) {
+                        MobileHealthStatus.Healthy,
+                        MobileHealthStatus.Idle -> AcmsSuccess
+                        MobileHealthStatus.Checking -> MaterialTheme.colorScheme.primary
+                        MobileHealthStatus.Unconfigured,
+                        MobileHealthStatus.Degraded,
+                        MobileHealthStatus.NetworkUnavailable,
+                        MobileHealthStatus.ServerUnavailable -> MaterialTheme.colorScheme.error
+                    }
                     Surface(
+                        onClick = onRefreshServerHealth,
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                         shape = AcmsBadgeShape,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
                         tonalElevation = 1.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("server_health_badge"),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -119,13 +146,13 @@ fun AcmsWelcomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.VerifiedUser,
-                                contentDescription = null,
-                                tint = AcmsSuccess,
+                                contentDescription = strings.secureConnectionBadge,
+                                tint = badgeTint,
                                 modifier = Modifier.size(16.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = strings.secureConnectionBadge,
+                                text = "${strings.secureConnectionBadge}$healthSuffix",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -167,8 +194,10 @@ fun AcmsWelcomeScreen(
                             WelcomeActionCard(
                                 loginLabel = strings.tabLogin,
                                 registerLabel = strings.tabRegister,
+                                servicesLabel = strings.openConsularServicesLabel,
                                 onNavigateToLogin = onNavigateToLogin,
                                 onNavigateToRegister = onNavigateToRegister,
+                                onNavigateToServices = onNavigateToServices,
                             )
                         }
                     }
@@ -192,8 +221,10 @@ fun AcmsWelcomeScreen(
                     WelcomeActionCard(
                         loginLabel = strings.tabLogin,
                         registerLabel = strings.tabRegister,
+                        servicesLabel = strings.openConsularServicesLabel,
                         onNavigateToLogin = onNavigateToLogin,
                         onNavigateToRegister = onNavigateToRegister,
+                        onNavigateToServices = onNavigateToServices,
                         modifier = Modifier.widthIn(max = 460.dp),
                     )
                 }
@@ -249,8 +280,10 @@ fun AcmsWelcomeScreen(
 private fun WelcomeActionCard(
     loginLabel: String,
     registerLabel: String,
+    servicesLabel: String,
     onNavigateToLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
+    onNavigateToServices: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -261,57 +294,86 @@ private fun WelcomeActionCard(
         shadowElevation = 6.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Button(
-                onClick = onNavigateToLogin,
-                shape = AcmsButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-                    .testTag("welcome_login_button"),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Login,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = loginLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Button(
+                    onClick = onNavigateToLogin,
+                    shape = AcmsButtonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .testTag("welcome_login_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Login,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = loginLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onNavigateToRegister,
+                    shape = AcmsButtonShape,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .testTag("welcome_register_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = registerLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
 
             OutlinedButton(
-                onClick = onNavigateToRegister,
+                onClick = onNavigateToServices,
                 shape = AcmsButtonShape,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.secondary,
                 ),
                 modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-                    .testTag("welcome_register_button"),
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("welcome_services_button"),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.PersonAdd,
+                    imageVector = Icons.Outlined.FactCheck,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = registerLabel,
+                    text = servicesLabel,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

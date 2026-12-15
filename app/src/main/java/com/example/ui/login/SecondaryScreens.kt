@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -202,6 +203,9 @@ fun ForgotPasswordScreen(
 fun PortalHomeScreen(
     uiState: LoginUiState,
     onLogout: () -> Unit,
+    onLogoutAll: () -> Unit = {},
+    onRefreshProfile: () -> Unit = {},
+    onOpenConsularServices: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val strings = remember(uiState.language) { AcmsStringCatalog.forLanguage(uiState.language) }
@@ -254,7 +258,69 @@ fun PortalHomeScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("portal_welcome_user"),
                     )
+                    val session = uiState.session
+                    if (session != null) {
+                        if (session.username.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "${strings.portalUsernameLabel} ${session.username}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("portal_username"),
+                            )
+                        }
+                        if (session.roles.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${strings.portalRoleLabel} ${session.roles.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("portal_role"),
+                            )
+                        }
+                        if (session.active) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = strings.portalStatusActive,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AcmsSuccess,
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(22.dp))
+                    Button(
+                        onClick = onOpenConsularServices,
+                        shape = AcmsButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("portal_services_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FactCheck,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(strings.openConsularServicesLabel, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onRefreshProfile,
+                        enabled = !uiState.isRefreshingProfile,
+                        shape = AcmsButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("refresh_profile_button"),
+                    ) {
+                        Text(strings.portalRefreshProfileButton, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = onLogout,
                         shape = AcmsButtonShape,
@@ -270,6 +336,17 @@ fun PortalHomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(strings.logoutButton, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onLogoutAll,
+                        shape = AcmsButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("logout_all_button"),
+                    ) {
+                        Text(strings.logoutAllButton, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.example.ui.assets
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,6 +29,7 @@ object SafeImageAssetLoader {
         "image/webp",
     )
 
+    @SuppressLint("ResourceType")
     fun decodeDrawableSafely(
         context: Context,
         @DrawableRes resId: Int,

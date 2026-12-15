@@ -10,11 +10,19 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.auth.ApiStatusResponse
 import com.example.auth.AuthApiService
+import com.example.auth.AuthMeResponse
+import com.example.auth.AuthMeUser
 import com.example.auth.AuthRepository
+import com.example.auth.FaceCompleteRequest
 import com.example.auth.ForgotPasswordRequest
 import com.example.auth.LoginPreferencesSnapshot
-import com.example.auth.LoginRequest
-import com.example.auth.LoginResponse
+import com.example.auth.LogoutRequest
+import com.example.auth.LogoutResponse
+import com.example.auth.MfaVerifyRequest
+import com.example.auth.MobileAuthResponse
+import com.example.auth.MobileLoginRequest
+import com.example.auth.RefreshTokenRequest
+import com.example.auth.RefreshTokenResponse
 import com.example.auth.RegisterRequest
 import com.example.auth.SessionStorage
 import com.example.auth.UserSession
@@ -23,6 +31,8 @@ import com.example.ui.login.LoginViewModel
 import com.example.ui.theme.AcmsCitizenTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,21 +53,44 @@ class AcmsLoginScreenRobolectricTest {
     ): Pair<LoginViewModel, FakeSessionStorage> {
         val storage = FakeSessionStorage()
         val api = object : AuthApiService {
-            override suspend fun login(request: LoginRequest): LoginResponse {
+            override suspend fun login(request: MobileLoginRequest): MobileAuthResponse {
                 return when (apiBehavior) {
-                    FakeApiMode.SUCCESS -> LoginResponse(
+                    FakeApiMode.SUCCESS -> MobileAuthResponse(
                         accessToken = "valid_session_token_abc",
-                        expiresInSeconds = 3600L,
-                        citizenName = "Ahmad Ahmadi",
+                        refreshToken = "valid_refresh_token_abc",
+                        expiresIn = 3600L,
+                        requestId = "req-login",
                     )
                     FakeApiMode.UNAUTHORIZED -> throw retrofit2.HttpException(
-                        retrofit2.Response.error<LoginResponse>(
+                        retrofit2.Response.error<MobileAuthResponse>(
                             401,
-                            okhttp3.ResponseBody.Companion.run { "{}".toResponseBody(null) },
+                            """{"code":"INVALID_CREDENTIALS"}""".toResponseBody("application/json".toMediaType()),
                         ),
                     )
                 }
             }
+
+            override suspend fun verifyMfa(request: MfaVerifyRequest) =
+                MobileAuthResponse(requestId = "req-mfa")
+
+            override suspend fun completeFaceChallenge(request: FaceCompleteRequest) =
+                MobileAuthResponse(requestId = "req-face")
+
+            override suspend fun refreshToken(request: RefreshTokenRequest) = RefreshTokenResponse(
+                accessToken = "refreshed_access_tok",
+                refreshToken = "refreshed_refresh_tok",
+                expiresIn = 3600L,
+            )
+
+            override suspend fun logout(request: LogoutRequest) = LogoutResponse(ok = true)
+
+            override suspend fun logoutAll() = LogoutResponse(ok = true)
+
+            override suspend fun getMe() = AuthMeResponse(
+                user = AuthMeUser("u1", "0799123456", "Ahmad Ahmadi", "CITIZEN", true),
+            )
+
+            override suspend fun getMeWithToken(bearerAuthorization: String) = getMe()
 
             override suspend fun forgotPassword(request: ForgotPasswordRequest) =
                 ApiStatusResponse("ok")
@@ -236,6 +269,32 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.onNodeWithTag("forgot_back_button").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("acms_login_card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `register screen supports selecting Iran phone region and submitting Iranian mobile number`() {
+        val (viewModel, _) = createTestApp(FakeApiMode.SUCCESS)
+        composeTestRule.setContent {
+            AcmsCitizenTheme {
+                AcmsCitizenApp(viewModel = viewModel)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("welcome_register_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("region_iran_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("register_name_input").performScrollTo().performTextInput("Farhad Alizahi")
+        composeTestRule.onNodeWithTag("register_document_input").performScrollTo().performTextInput("12345678")
+        composeTestRule.onNodeWithTag("identifier_input").performScrollTo().performTextInput("09123456789")
+        composeTestRule.onNodeWithTag("password_input").performScrollTo().performTextInput("StrongPass123")
+        composeTestRule.onNodeWithTag("register_submit_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("register_success_banner").performScrollTo().assertIsDisplayed()
     }
 
     private enum class FakeApiMode {
