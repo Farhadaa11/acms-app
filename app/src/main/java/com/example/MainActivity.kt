@@ -42,6 +42,8 @@ import com.example.ui.registration.RegistrationViewModel
 import com.example.ui.services.ConsularServicesScreen
 import com.example.ui.services.ConsularServicesViewModel
 import com.example.ui.theme.AcmsCitizenTheme
+import com.example.webportal.AcmsWebPortalScreen
+import com.example.webportal.AcmsWebPortalViewModel
 
 object AcmsRoutes {
     const val ROUTE_WELCOME = "welcome"
@@ -58,6 +60,7 @@ object AcmsRoutes {
     const val ROUTE_BIOMETRICS = "biometrics"
     const val ROUTE_DEVICES = "devices_security"
     const val ROUTE_ACCOUNT = "account_management"
+    const val ROUTE_WEB_PORTAL = "web_portal"
 }
 
 class MainActivity : ComponentActivity() {
@@ -179,6 +182,9 @@ fun AcmsCitizenApp(
     val billingUiState by activeBillingViewModel.uiState.collectAsStateWithLifecycle()
     val portalUiState by activePortalWorkspaceViewModel.uiState.collectAsStateWithLifecycle()
     val bioUiState by activeBiometricVerifyViewModel.uiState.collectAsStateWithLifecycle()
+    val webPortalViewModel: AcmsWebPortalViewModel = viewModel(
+        factory = AcmsWebPortalViewModel.Factory(),
+    )
     val navController = rememberNavController()
 
     LaunchedEffect(uiState.language) {
@@ -189,6 +195,7 @@ fun AcmsCitizenApp(
         activeBillingViewModel.setLanguage(uiState.language)
         activePortalWorkspaceViewModel.setLanguage(uiState.language)
         activeBiometricVerifyViewModel.setLanguage(uiState.language)
+        webPortalViewModel.setLanguage(uiState.language)
     }
 
     LaunchedEffect(uiState.session) {
@@ -252,8 +259,20 @@ fun AcmsCitizenApp(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToWebPortal = {
+                        navController.navigate(AcmsRoutes.ROUTE_WEB_PORTAL) {
+                            launchSingleTop = true
+                        }
+                    },
                     serverHealthStatus = uiState.serverHealthStatus,
                     onRefreshServerHealth = viewModel::refreshServerHealth,
+                )
+            }
+
+            composable(AcmsRoutes.ROUTE_WEB_PORTAL) {
+                AcmsWebPortalScreen(
+                    viewModel = webPortalViewModel,
+                    onNavigateBackToNative = { navController.popBackStack() },
                 )
             }
 

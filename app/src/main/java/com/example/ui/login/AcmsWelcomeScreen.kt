@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
@@ -70,6 +71,7 @@ fun AcmsWelcomeScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
     onNavigateToServices: () -> Unit = {},
+    onNavigateToWebPortal: (() -> Unit)? = null,
     serverHealthStatus: MobileHealthStatus = MobileHealthStatus.Idle,
     onRefreshServerHealth: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -191,13 +193,20 @@ fun AcmsWelcomeScreen(
                                 onLanguageSelected = onLanguageSelected,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
+                            val webPortalLabel = when (selectedLanguage) {
+                                AcmsLanguage.DARI -> "پورتال وب آزمایشی (WebView)"
+                                AcmsLanguage.PASHTO -> "ازمایښتي وېب پورټال (WebView)"
+                                AcmsLanguage.ENGLISH -> "Web Portal (Test WebView)"
+                            }
                             WelcomeActionCard(
                                 loginLabel = strings.tabLogin,
                                 registerLabel = strings.tabRegister,
                                 servicesLabel = strings.openConsularServicesLabel,
+                                webPortalLabel = if (onNavigateToWebPortal != null) webPortalLabel else null,
                                 onNavigateToLogin = onNavigateToLogin,
                                 onNavigateToRegister = onNavigateToRegister,
                                 onNavigateToServices = onNavigateToServices,
+                                onNavigateToWebPortal = onNavigateToWebPortal,
                             )
                         }
                     }
@@ -218,13 +227,20 @@ fun AcmsWelcomeScreen(
 
                     Spacer(modifier = Modifier.height(if (isCompactHeight) 12.dp else 16.dp))
 
+                    val webPortalLabel = when (selectedLanguage) {
+                        AcmsLanguage.DARI -> "پورتال وب آزمایشی (WebView)"
+                        AcmsLanguage.PASHTO -> "ازمایښتي وېب پورټال (WebView)"
+                        AcmsLanguage.ENGLISH -> "Web Portal (Test WebView)"
+                    }
                     WelcomeActionCard(
                         loginLabel = strings.tabLogin,
                         registerLabel = strings.tabRegister,
                         servicesLabel = strings.openConsularServicesLabel,
+                        webPortalLabel = if (onNavigateToWebPortal != null) webPortalLabel else null,
                         onNavigateToLogin = onNavigateToLogin,
                         onNavigateToRegister = onNavigateToRegister,
                         onNavigateToServices = onNavigateToServices,
+                        onNavigateToWebPortal = onNavigateToWebPortal,
                         modifier = Modifier.widthIn(max = 460.dp),
                     )
                 }
@@ -281,9 +297,11 @@ private fun WelcomeActionCard(
     loginLabel: String,
     registerLabel: String,
     servicesLabel: String,
+    webPortalLabel: String? = null,
     onNavigateToLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
     onNavigateToServices: () -> Unit,
+    onNavigateToWebPortal: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -376,6 +394,32 @@ private fun WelcomeActionCard(
                     text = servicesLabel,
                     style = MaterialTheme.typography.labelLarge,
                 )
+            }
+
+            if (webPortalLabel != null && onNavigateToWebPortal != null) {
+                OutlinedButton(
+                    onClick = onNavigateToWebPortal,
+                    shape = AcmsButtonShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("welcome_web_portal_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Language,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = webPortalLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }
