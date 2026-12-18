@@ -129,6 +129,8 @@ data class AcmsStrings(
     val portalRoleLabel: String,
     val portalStatusActive: String,
     val portalRefreshProfileButton: String,
+    val registerContractPendingNotice: String,
+    val registerSubmissionDisabledButton: String,
 )
 
 object AcmsStringCatalog {
@@ -227,6 +229,8 @@ object AcmsStringCatalog {
             portalRoleLabel = "نقش:",
             portalStatusActive = "وضعیت حساب: فعال",
             portalRefreshProfileButton = "به‌روزرسانی اطلاعات حساب",
+            registerContractPendingNotice = "فرم ثبت‌نام آماده است، اما ارسال به سرور هنوز غیرفعال است؛ تا زمانی که آدرس واقعی API، فیلدهای اجباری و قوانین اعتبارسنجی ثبت‌نام از کد Backend دریافت نشود، هیچ درخواست فرضی ارسال نمی‌شود.",
+            registerSubmissionDisabledButton = "ارسال ثبت‌نام غیرفعال (نیازمند قرارداد سرور)",
         )
 
         AcmsLanguage.PASHTO -> AcmsStrings(
@@ -320,6 +324,8 @@ object AcmsStringCatalog {
             portalRoleLabel = "رول:",
             portalStatusActive = "د حساب حالت: فعال",
             portalRefreshProfileButton = "د حساب معلومات تازه کول",
+            registerContractPendingNotice = "د نوم لیکنې فورمه چمتو ده، خو سرور ته لېږل لا غیرفعال دي؛ تر څو چې له Backend څخه د نوم لیکنې ریښتینی API پته، اړین فیلډونه او قوانین تایید نه شي، هېڅ فرضي غوښتنه نه لېږل کېږي.",
+            registerSubmissionDisabledButton = "د نوم لیکنې لېږل غیرفعال دي (د سرور قرارداد ته اړتیا ده)",
         )
 
         AcmsLanguage.ENGLISH -> AcmsStrings(
@@ -413,6 +419,8 @@ object AcmsStringCatalog {
             portalRoleLabel = "Role:",
             portalStatusActive = "Account Status: Active",
             portalRefreshProfileButton = "Refresh Account Info",
+            registerContractPendingNotice = "Registration form is prepared and non-submittable until the verified Backend registration API endpoint, required fields, and validation rules are confirmed.",
+            registerSubmissionDisabledButton = "Registration Disabled (Pending Server Contract)",
         )
     }
 }

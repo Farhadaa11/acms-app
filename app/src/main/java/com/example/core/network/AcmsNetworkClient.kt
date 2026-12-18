@@ -1,6 +1,7 @@
 package com.example.core.network
 
 import com.example.BuildConfig
+import com.example.core.config.AcmsApiConfig
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.runBlocking
@@ -31,10 +32,6 @@ interface AccessTokenProvider {
     suspend fun currentDeviceId(): String? = null
 }
 
-/**
- * Integration boundary for backend token refresh.
- * Must remain null/unimplemented until the actual ACMS backend refresh-token endpoint contract is verified.
- */
 fun interface TokenRefreshDelegate {
     suspend fun refreshAccessToken(refreshToken: String, deviceId: String?): RefreshedTokenPair?
 }
@@ -44,12 +41,14 @@ interface SessionInvalidationListener {
 }
 
 /**
- * Attaches consistent ACMS JSON headers, optional Bearer token, and optional verified channel/device headers.
- * Requests carrying HEADER_INTERNAL_NO_AUTH skip attaching Authorization (header is stripped before dispatch).
+ * Attaches ACMS headers (`Accept: application/json` unless overridden by caller, `Cache-Control: no-store`,
+ * `X-ACMS-Channel: mobile`) and Bearer / device headers strictly when targeting the configured ACMS origin.
+ * Never sends authentication tokens to an unrelated domain.
  */
 class AcmsAuthHeaderInterceptor(
     private val tokenProvider: AccessTokenProvider? = null,
-    private val channelHeaderValue: String? = null,
+    private val channelHeaderValue: String? = "mobile",
+    private val allowedOriginHost: String? = null,
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -58,14 +57,20 @@ class AcmsAuthHeaderInterceptor(
 
         val builder = original.newBuilder()
             .removeHeader(HEADER_INTERNAL_NO_AUTH)
-            .header("Accept", "application/json")
             .header("Cache-Control", "no-store")
 
-        if (!channelHeaderValue.isNullOrBlank()) {
+        if (original.header("Accept") == null) {
+            builder.header("Accept", "application/json")
+        }
+
+        val isSameOrigin = allowedOriginHost == null ||
+            original.url.host.equals(allowedOriginHost, ignoreCase = true)
+
+        if (!channelHeaderValue.isNullOrBlank() && isSameOrigin) {
             builder.header(HEADER_CHANNEL, channelHeaderValue)
         }
 
-        if (!skipAuth && tokenProvider != null && original.header(HEADER_AUTHORIZATION) == null) {
+        if (!skipAuth && isSameOrigin && tokenProvider != null && original.header(HEADER_AUTHORIZATION) == null) {
             val (token, deviceId) = runBlocking {
                 tokenProvider.currentAccessToken() to tokenProvider.currentDeviceId()
             }
@@ -85,12 +90,13 @@ class AcmsAuthHeaderInterceptor(
         const val HEADER_CHANNEL = "X-ACMS-Channel"
         const val HEADER_DEVICE_ID = "X-Device-Id"
         const val HEADER_INTERNAL_NO_AUTH = "X-Acms-No-Auth"
+        const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
     }
 }
 
 /**
- * Thread-safe OkHttp Authenticator boundary for 401 token rotation.
- * Does not invent a refresh endpoint: delegates strictly to [TokenRefreshDelegate] when configured.
+ * Single-flight OkHttp Authenticator for 401 token rotation on protected endpoints.
+ * Skips public/challenge endpoints (including `/auth/face/step` where 401 carries `session.steps`).
  */
 class AcmsTokenAuthenticator(
     private val tokenProvider: AccessTokenProvider,
@@ -159,11 +165,23 @@ class AcmsTokenAuthenticator(
     companion object {
         private const val MAX_AUTH_RETRIES = 2
         private val NON_REFRESHABLE_AUTH_PATHS = setOf(
+            "mobile/auth/login",
+            "mobile/auth/refresh",
+            "mobile/auth/mfa/verify",
+            "mobile/auth/logout",
             "auth/login",
             "auth/refresh",
             "auth/mfa/verify",
             "auth/face-complete",
             "auth/logout",
+            "auth/face/challenge",
+            "auth/face/step",
+            "auth/register",
+            "auth/email/resend",
+            "auth/email/verify",
+            "auth/password-recovery/start",
+            "auth/password-recovery/verify",
+            "auth/password-recovery/reset",
         )
     }
 }
@@ -176,7 +194,8 @@ class AcmsNetworkClientFactory(
     private val refreshDelegate: TokenRefreshDelegate? = null,
     private val onTokensRefreshed: (suspend (RefreshedTokenPair) -> Unit)? = null,
     private val invalidationListener: SessionInvalidationListener? = null,
-    private val channelHeaderValue: String? = null,
+    private val channelHeaderValue: String? = "mobile",
+    private val allowedOriginHost: String? = null,
 ) {
     val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
@@ -194,15 +213,17 @@ class AcmsNetworkClientFactory(
 
         val builder = OkHttpClient.Builder()
             .connectionSpecs(connectionSpecs)
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
             .followRedirects(false)
             .followSslRedirects(false)
             .addInterceptor(
                 AcmsAuthHeaderInterceptor(
                     tokenProvider = tokenProvider,
                     channelHeaderValue = channelHeaderValue,
+                    allowedOriginHost = allowedOriginHost,
                 ),
             )
 
@@ -218,9 +239,11 @@ class AcmsNetworkClientFactory(
         }
 
         if (enableDebugLogging) {
+            // Log ONLY request method/URL/status (BASIC). Never log bodies, tokens, photos, or OTPs.
             val logging = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BASIC
                 redactHeader(AcmsAuthHeaderInterceptor.HEADER_AUTHORIZATION)
+                redactHeader(AcmsAuthHeaderInterceptor.HEADER_DEVICE_ID)
                 redactHeader("Cookie")
                 redactHeader("Set-Cookie")
                 redactHeader("X-Api-Key")
@@ -236,17 +259,19 @@ class AcmsNetworkClientFactory(
         allowLocalhostHttpForTest: Boolean = false,
         enableDebugLogging: Boolean = BuildConfig.DEBUG,
     ): Retrofit {
-        val isHttps = baseUrl.startsWith("https://", ignoreCase = true)
-        val isLoopbackTest = allowLocalhostHttpForTest &&
-            (baseUrl.startsWith("http://localhost", ignoreCase = true) ||
-                baseUrl.startsWith("http://127.0.0.1", ignoreCase = true))
+        val retrofitUrl = AcmsApiConfig.normalizeRetrofitBaseUrl(baseUrl)
+        val isHttps = retrofitUrl.startsWith("https://", ignoreCase = true)
+        val host = AcmsApiConfig.deriveOriginHost(retrofitUrl).orEmpty()
+        val isLocalDev = allowLocalhostHttpForTest &&
+            retrofitUrl.startsWith("http://", ignoreCase = true) &&
+            AcmsApiConfig.isLocalDevHost(host)
 
-        require(isHttps || isLoopbackTest) {
+        require(retrofitUrl.isNotEmpty() && (isHttps || isLocalDev)) {
             "Cleartext HTTP is prohibited for ACMS endpoints."
         }
 
         return Retrofit.Builder()
-            .baseUrl(baseUrl)
+            .baseUrl(retrofitUrl)
             .client(createOkHttpClient(isHttps = isHttps, enableDebugLogging = enableDebugLogging))
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

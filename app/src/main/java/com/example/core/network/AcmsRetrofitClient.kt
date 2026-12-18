@@ -6,18 +6,21 @@ import retrofit2.Retrofit
 
 /**
  * Centralized Retrofit builder backed by [AcmsNetworkClientFactory] and [AcmsApiConfig].
- * Enforces HTTPS in production, attaches consistent mobile channel & bearer headers,
+ * Enforces HTTPS in release builds, attaches consistent mobile channel & origin-scoped bearer headers,
  * and rejects duplicate or unconfigured base URLs.
  */
 class AcmsRetrofitClient(
-    private val baseUrl: String = AcmsApiConfig.normalizeMobileBaseUrl(),
-    private val allowLocalhostHttpForTest: Boolean = false,
-    private val networkFactory: AcmsNetworkClientFactory = AcmsNetworkClientFactory(),
+    private val baseUrl: String = AcmsApiConfig.normalizeRetrofitBaseUrl(),
+    private val allowLocalhostHttpForTest: Boolean = BuildConfig.DEBUG,
+    private val networkFactory: AcmsNetworkClientFactory = AcmsNetworkClientFactory(
+        allowedOriginHost = AcmsApiConfig.deriveOriginHost(baseUrl),
+    ),
 ) {
-    val normalizedBaseUrl: String = AcmsApiConfig.normalizeMobileBaseUrl(baseUrl)
+    val canonicalBaseUrl: String = AcmsApiConfig.normalizeApiBaseUrl(baseUrl)
+    val normalizedBaseUrl: String = AcmsApiConfig.normalizeRetrofitBaseUrl(baseUrl)
 
     val isConfigured: Boolean = AcmsApiConfig.isValidConfiguredBaseUrl(
-        rawUrl = normalizedBaseUrl,
+        rawUrl = canonicalBaseUrl,
         allowLoopbackHttpForTest = allowLocalhostHttpForTest,
     )
 

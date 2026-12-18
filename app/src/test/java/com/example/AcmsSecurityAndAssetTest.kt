@@ -3,14 +3,12 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.auth.AcmsBackendErrorCode
-import com.example.auth.ApiStatusResponse
 import com.example.auth.AuthApiService
 import com.example.auth.AuthMeResponse
 import com.example.auth.AuthMeUser
 import com.example.auth.AuthOutcome
 import com.example.auth.AuthRepository
-import com.example.auth.FaceCompleteRequest
-import com.example.auth.ForgotPasswordRequest
+import com.example.auth.DeviceRevokeResponse
 import com.example.auth.IdentifierValidationError
 import com.example.auth.InputValidator
 import com.example.auth.LoginPreferencesSnapshot
@@ -18,13 +16,21 @@ import com.example.auth.LogoutRequest
 import com.example.auth.LogoutResponse
 import com.example.auth.MfaVerifyRequest
 import com.example.auth.MobileAuthResponse
+import com.example.auth.MobileDevicesResponse
 import com.example.auth.MobileLoginRequest
 import com.example.auth.NetworkClientFactory
+import com.example.auth.OkResponse
+import com.example.auth.PasswordRecoveryResetRequest
+import com.example.auth.PasswordRecoveryStartRequest
+import com.example.auth.PasswordRecoveryStartResponse
+import com.example.auth.PasswordRecoveryVerifyRequest
+import com.example.auth.PasswordRecoveryVerifyResponse
 import com.example.auth.PasswordValidationError
 import com.example.auth.PhoneRegion
+import com.example.auth.PhoneVerificationStartResponse
+import com.example.auth.PhoneVerificationVerifyRequest
 import com.example.auth.RefreshTokenRequest
 import com.example.auth.RefreshTokenResponse
-import com.example.auth.RegisterRequest
 import com.example.auth.SessionStorage
 import com.example.auth.UserSession
 import com.example.localization.AcmsLanguage
@@ -179,9 +185,6 @@ class AcmsSecurityAndAssetTest {
             override suspend fun verifyMfa(request: MfaVerifyRequest) =
                 MobileAuthResponse(requestId = "req-mfa")
 
-            override suspend fun completeFaceChallenge(request: FaceCompleteRequest) =
-                MobileAuthResponse(requestId = "req-face")
-
             override suspend fun refreshToken(request: RefreshTokenRequest): RefreshTokenResponse {
                 throw HttpException(
                     Response.error<RefreshTokenResponse>(
@@ -193,7 +196,7 @@ class AcmsSecurityAndAssetTest {
 
             override suspend fun logout(request: LogoutRequest) = LogoutResponse(ok = true)
 
-            override suspend fun logoutAll() = LogoutResponse(ok = true)
+            override suspend fun logoutAll(body: Map<String, String>) = LogoutResponse(ok = true)
 
             override suspend fun getMe() = AuthMeResponse(
                 user = AuthMeUser("u1", "0799123456", "Ahmad Ahmadi", "CITIZEN", true),
@@ -201,11 +204,24 @@ class AcmsSecurityAndAssetTest {
 
             override suspend fun getMeWithToken(bearerAuthorization: String) = getMe()
 
-            override suspend fun forgotPassword(request: ForgotPasswordRequest) =
-                ApiStatusResponse("ok")
+            override suspend fun listDevices() = MobileDevicesResponse()
 
-            override suspend fun register(request: RegisterRequest) =
-                ApiStatusResponse("ok")
+            override suspend fun revokeDevice(deviceId: String) = DeviceRevokeResponse(ok = true, revoked = true)
+
+            override suspend fun startPasswordRecovery(request: PasswordRecoveryStartRequest) =
+                PasswordRecoveryStartResponse(challengeId = "rec-1")
+
+            override suspend fun verifyPasswordRecovery(request: PasswordRecoveryVerifyRequest) =
+                PasswordRecoveryVerifyResponse(resetToken = "rst-1")
+
+            override suspend fun resetPasswordRecovery(request: PasswordRecoveryResetRequest) =
+                OkResponse(ok = true)
+
+            override suspend fun startPhoneVerification(body: Map<String, String>) =
+                PhoneVerificationStartResponse(challengeId = "pv-1")
+
+            override suspend fun verifyPhone(request: PhoneVerificationVerifyRequest) =
+                OkResponse(ok = true)
         }
 
         val repo = AuthRepository(fakeApi, storage, nowEpochSecProvider = { currentEpoch })

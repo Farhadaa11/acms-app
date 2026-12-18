@@ -22,4 +22,5 @@
 | `POST /api/mobile/auth/logout` & `auth/logout-all` | Sends `refreshToken` on `logout`; authenticated `logout-all`; clears encrypted session safely | **COMPATIBLE (Unit Tested)** |
 | `GET /api/mobile/auth/me` | Verifies `user.role == "CITIZEN"` and `user.active == true`; rejects non-citizen accounts | **COMPATIBLE (Unit Tested)** |
 | `GET/DELETE /api/mobile/devices`, `GET /api/mobile/messages` | Not called without verified schemas | **UNIMPLEMENTED (`SCHEMA_REQUIRED`)** |
-| `auth/register`, `auth/forgot-password`, Consular APIs | Legacy client stubs retained pending verified mobile schemas | **LEGACY / UNVERIFIED** |
+| Citizen Registration | Prepared preview UI (`AuthTab.REGISTER`, Dari/Pashto/English + AF/IR region selector); guessed `POST auth/register` removed; fail-closed `SimpleApiOutcome.ContractUnavailable` | **CONTRACT MISSING (Ready Non-Submittable Form)** |
+| `auth/forgot-password`, Consular APIs | Legacy client stubs retained pending verified mobile schemas | **LEGACY / UNVERIFIED** |

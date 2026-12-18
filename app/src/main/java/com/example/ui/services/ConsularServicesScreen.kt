@@ -26,13 +26,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
@@ -594,7 +594,7 @@ private fun ServiceDetailContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.FactCheck,
+                    imageVector = Icons.AutoMirrored.Outlined.FactCheck,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
@@ -685,7 +685,7 @@ private fun ServiceDynamicTextField(
         placeholder = field.localizedHint(language),
         leadingIcon = {
             Icon(
-                imageVector = Icons.Outlined.Assignment,
+                imageVector = Icons.AutoMirrored.Outlined.Assignment,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

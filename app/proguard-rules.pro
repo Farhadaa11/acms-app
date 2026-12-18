@@ -54,3 +54,10 @@
 -keep class com.example.consular.*Request { *; }
 -keep class com.example.consular.*Response { *; }
 -keep class com.example.data.model.*Response { *; }
+-keep class com.example.data.remote.*Dto { *; }
+-keep class com.example.data.remote.*Response { *; }
+-keep class com.example.registration.** { *; }
+-keep class com.example.account.** { *; }
+-keep class com.example.cases.** { *; }
+-keep class com.example.billing.** { *; }
+-keep class com.example.portal.** { *; }

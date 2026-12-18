@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -367,7 +367,7 @@ private fun WelcomeActionCard(
                     .testTag("welcome_services_button"),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.FactCheck,
+                    imageVector = Icons.AutoMirrored.Outlined.FactCheck,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

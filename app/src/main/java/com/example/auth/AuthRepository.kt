@@ -2,10 +2,12 @@ package com.example.auth
 
 import android.os.Build
 import com.example.BuildConfig
+import com.example.core.network.AcmsDomainResult
+import com.example.core.network.AcmsErrorParser
+import com.example.core.network.ApiErrorEnvelope
 import com.example.core.network.RefreshedTokenPair
+import com.example.core.network.executeDomainCall
 import com.example.core.session.SessionManager
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
@@ -51,18 +53,12 @@ sealed interface AuthOutcome {
         val requestId: String? = null,
     ) : AuthOutcome
 
-    data class FaceRequired(
-        val challengeId: String,
-        val steps: List<String> = emptyList(),
-        val voiceCode: String? = null,
-        val expiresAt: String? = null,
-        val requestId: String? = null,
-    ) : AuthOutcome
-
     data class BackendError(
         val code: AcmsBackendErrorCode,
         val httpStatus: Int = 0,
         val retryAfterSeconds: Long? = null,
+        val requestId: String? = null,
+        val message: String? = null,
     ) : AuthOutcome
 
     data object NetworkUnavailable : AuthOutcome
@@ -84,6 +80,37 @@ sealed interface SimpleApiOutcome {
     data object NetworkUnavailable : SimpleApiOutcome
     data object ServerUnavailable : SimpleApiOutcome
     data object DuplicateIgnored : SimpleApiOutcome
+    data object ContractUnavailable : SimpleApiOutcome
+}
+
+enum class RecoveryChannel(val apiValue: String) {
+    EMAIL("email"),
+    SMS("sms"),
+    RUBIKA("rubika"),
+}
+
+sealed interface RecoveryStartOutcome {
+    data class ChallengeIssued(val challengeId: String?, val channel: String? = null) : RecoveryStartOutcome
+    data class Error(val envelope: ApiErrorEnvelope) : RecoveryStartOutcome
+    data object NetworkUnavailable : RecoveryStartOutcome
+    data object ServerUnavailable : RecoveryStartOutcome
+    data object DuplicateIgnored : RecoveryStartOutcome
+}
+
+sealed interface RecoveryVerifyOutcome {
+    data class Verified(val resetToken: String, val expiresInSeconds: Long? = null) : RecoveryVerifyOutcome
+    data class Error(val envelope: ApiErrorEnvelope) : RecoveryVerifyOutcome
+    data object NetworkUnavailable : RecoveryVerifyOutcome
+    data object ServerUnavailable : RecoveryVerifyOutcome
+    data object DuplicateIgnored : RecoveryVerifyOutcome
+}
+
+sealed interface RecoveryResetOutcome {
+    data object Success : RecoveryResetOutcome
+    data class Error(val envelope: ApiErrorEnvelope) : RecoveryResetOutcome
+    data object NetworkUnavailable : RecoveryResetOutcome
+    data object ServerUnavailable : RecoveryResetOutcome
+    data object DuplicateIgnored : RecoveryResetOutcome
 }
 
 interface AcmsAuthRepository {
@@ -100,41 +127,48 @@ interface AcmsAuthRepository {
         rememberMe: Boolean = false,
     ): AuthOutcome
 
-    suspend fun completeFaceChallenge(
-        challengeId: String,
-        rememberIdentifier: String? = null,
-        rememberMe: Boolean = false,
-    ): AuthOutcome
-
     suspend fun refreshSession(): UserSession?
 
     suspend fun fetchCurrentUser(): CurrentUserOutcome
 
-    suspend fun requestPasswordReset(identifier: String): SimpleApiOutcome
+    suspend fun listDevices(): AcmsDomainResult<List<MobileDeviceDto>>
 
-    suspend fun register(
-        fullName: String,
-        documentNumber: String,
+    suspend fun revokeDevice(deviceId: String): AcmsDomainResult<DeviceRevokeResponse>
+
+    suspend fun startPasswordRecovery(
         identifier: String,
+        channel: RecoveryChannel,
+    ): RecoveryStartOutcome
+
+    suspend fun verifyPasswordRecovery(
+        challengeId: String,
+        code: String,
+    ): RecoveryVerifyOutcome
+
+    suspend fun resetPasswordWithToken(
+        resetToken: String,
         password: String,
-    ): SimpleApiOutcome
+        confirmPassword: String,
+    ): RecoveryResetOutcome
+
+    suspend fun startPhoneVerification(): AcmsDomainResult<PhoneVerificationStartResponse>
+
+    suspend fun verifyPhone(challengeId: String, code: String): AcmsDomainResult<OkResponse>
 
     suspend fun restoreValidSession(): UserSession?
     suspend fun logout()
     suspend fun logoutAll()
 }
 
-/**
- * Boundary for server-side session revocation on logout.
- */
 fun interface SessionRevocationDelegate {
     suspend fun revokeSession(accessToken: String, refreshToken: String?)
 }
 
 /**
- * Coordinates verified `/api/mobile/auth/` authentication, single-flight token rotation,
- * `GET auth/me` CITIZEN verification, and AndroidKeyStore-protected session storage.
- * Never logs passwords, OTP codes, or tokens, never fabricates verification, and never exposes raw exceptions.
+ * Coordinates Laravel `/api/mobile/auth/` authentication, single-flight token rotation,
+ * `GET mobile/auth/me` active CITIZEN enforcement, `/mobile/devices` management,
+ * 3-step `/auth/password-recovery/` and `/auth/phone-verification/`, and Keystore-protected storage.
+ * Never logs credentials/tokens, never fabricates verification, and uses centralized [AcmsErrorParser].
  */
 class AuthRepository(
     private val apiService: AuthApiService,
@@ -151,8 +185,6 @@ class AuthRepository(
 
     private val authMutex = Mutex()
     private val refreshMutex = Mutex()
-    private val errorMoshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-    private val errorAdapter = errorMoshi.adapter(AcmsBackendErrorBody::class.java)
 
     override suspend fun login(
         identifier: String,
@@ -164,7 +196,7 @@ class AuthRepository(
         }
         return try {
             val normalizedIdentifier = InputValidator.normalizeIdentifier(identifier)
-            val deviceId = resolveValidDeviceId()
+            val deviceId = resolveValidDeviceId(normalizedIdentifier)
             val response = apiService.login(
                 MobileLoginRequest(
                     username = normalizedIdentifier,
@@ -177,6 +209,7 @@ class AuthRepository(
             )
             handleAuthStepResponse(
                 response = response,
+                deviceId = deviceId,
                 rememberMe = rememberMe,
                 rememberIdentifier = normalizedIdentifier,
             )
@@ -206,6 +239,8 @@ class AuthRepository(
             return AuthOutcome.DuplicateIgnored
         }
         return try {
+            val normalizedId = rememberIdentifier?.let(InputValidator::normalizeIdentifier)
+            val deviceId = resolveValidDeviceId(normalizedId.orEmpty())
             val response = apiService.verifyMfa(
                 MfaVerifyRequest(
                     challengeId = cleanChallengeId,
@@ -214,40 +249,9 @@ class AuthRepository(
             )
             handleAuthStepResponse(
                 response = response,
+                deviceId = deviceId,
                 rememberMe = rememberMe,
-                rememberIdentifier = rememberIdentifier?.let(InputValidator::normalizeIdentifier),
-            )
-        } catch (http: HttpException) {
-            mapHttpException(http)
-        } catch (_: IOException) {
-            AuthOutcome.NetworkUnavailable
-        } catch (_: Exception) {
-            AuthOutcome.ServerUnavailable
-        } finally {
-            authMutex.unlock()
-        }
-    }
-
-    override suspend fun completeFaceChallenge(
-        challengeId: String,
-        rememberIdentifier: String?,
-        rememberMe: Boolean,
-    ): AuthOutcome {
-        val cleanChallengeId = challengeId.trim()
-        if (!InputValidator.isValidChallengeId(cleanChallengeId)) {
-            return AuthOutcome.BackendError(code = AcmsBackendErrorCode.BAD_REQUEST, httpStatus = 400)
-        }
-        if (!authMutex.tryLock()) {
-            return AuthOutcome.DuplicateIgnored
-        }
-        return try {
-            val response = apiService.completeFaceChallenge(
-                FaceCompleteRequest(challengeId = cleanChallengeId),
-            )
-            handleAuthStepResponse(
-                response = response,
-                rememberMe = rememberMe,
-                rememberIdentifier = rememberIdentifier?.let(InputValidator::normalizeIdentifier),
+                rememberIdentifier = normalizedId,
             )
         } catch (http: HttpException) {
             mapHttpException(http)
@@ -262,6 +266,7 @@ class AuthRepository(
 
     private suspend fun handleAuthStepResponse(
         response: MobileAuthResponse,
+        deviceId: String,
         rememberMe: Boolean,
         rememberIdentifier: String?,
     ): AuthOutcome {
@@ -269,21 +274,6 @@ class AuthRepository(
             val challenge = response.challengeId?.trim().orEmpty()
             return if (challenge.isNotEmpty()) {
                 AuthOutcome.MfaRequired(challengeId = challenge, requestId = response.requestId)
-            } else {
-                AuthOutcome.ServerUnavailable
-            }
-        }
-
-        if (response.faceRequired) {
-            val challenge = response.challengeId?.trim().orEmpty()
-            return if (challenge.isNotEmpty()) {
-                AuthOutcome.FaceRequired(
-                    challengeId = challenge,
-                    steps = response.steps.orEmpty(),
-                    voiceCode = response.voiceCode,
-                    expiresAt = response.expiresAt,
-                    requestId = response.requestId,
-                )
             } else {
                 AuthOutcome.ServerUnavailable
             }
@@ -300,6 +290,7 @@ class AuthRepository(
             accessToken = accessToken,
             refreshToken = refreshToken,
             expiresInSeconds = expiresIn,
+            deviceId = deviceId,
             rememberMe = rememberMe,
             rememberIdentifier = rememberIdentifier,
         )
@@ -309,6 +300,7 @@ class AuthRepository(
         accessToken: String,
         refreshToken: String,
         expiresInSeconds: Long,
+        deviceId: String,
         rememberMe: Boolean,
         rememberIdentifier: String?,
     ): AuthOutcome {
@@ -342,6 +334,7 @@ class AuthRepository(
             userId = user.id,
             username = user.username,
             active = user.active,
+            deviceId = deviceId,
         )
         persistSession(session)
         if (rememberIdentifier != null) {
@@ -436,61 +429,108 @@ class AuthRepository(
         }
     }
 
-    override suspend fun requestPasswordReset(identifier: String): SimpleApiOutcome {
-        if (!authMutex.tryLock()) {
-            return SimpleApiOutcome.DuplicateIgnored
-        }
+    override suspend fun listDevices(): AcmsDomainResult<List<MobileDeviceDto>> =
+        executeDomainCall { apiService.listDevices().devices }
+
+    override suspend fun revokeDevice(deviceId: String): AcmsDomainResult<DeviceRevokeResponse> =
+        executeDomainCall { apiService.revokeDevice(deviceId.trim()) }
+
+    override suspend fun startPasswordRecovery(
+        identifier: String,
+        channel: RecoveryChannel,
+    ): RecoveryStartOutcome {
+        if (!authMutex.tryLock()) return RecoveryStartOutcome.DuplicateIgnored
         return try {
-            apiService.forgotPassword(
-                ForgotPasswordRequest(InputValidator.normalizeIdentifier(identifier)),
+            val res = apiService.startPasswordRecovery(
+                PasswordRecoveryStartRequest(
+                    identifier = InputValidator.normalizeIdentifier(identifier),
+                    channel = channel.apiValue,
+                ),
             )
-            SimpleApiOutcome.Success
+            RecoveryStartOutcome.ChallengeIssued(
+                challengeId = res.challengeId?.takeIf { it.isNotBlank() },
+                channel = res.channel,
+            )
         } catch (http: HttpException) {
-            when (http.code()) {
-                429 -> SimpleApiOutcome.RateLimited
-                else -> SimpleApiOutcome.ServerUnavailable
-            }
+            RecoveryStartOutcome.Error(AcmsErrorParser.parseHttpException(http))
         } catch (_: IOException) {
-            SimpleApiOutcome.NetworkUnavailable
+            RecoveryStartOutcome.NetworkUnavailable
         } catch (_: Exception) {
-            SimpleApiOutcome.ServerUnavailable
+            RecoveryStartOutcome.ServerUnavailable
         } finally {
             authMutex.unlock()
         }
     }
 
-    override suspend fun register(
-        fullName: String,
-        documentNumber: String,
-        identifier: String,
-        password: String,
-    ): SimpleApiOutcome {
-        if (!authMutex.tryLock()) {
-            return SimpleApiOutcome.DuplicateIgnored
-        }
+    override suspend fun verifyPasswordRecovery(
+        challengeId: String,
+        code: String,
+    ): RecoveryVerifyOutcome {
+        if (!authMutex.tryLock()) return RecoveryVerifyOutcome.DuplicateIgnored
         return try {
-            apiService.register(
-                RegisterRequest(
-                    fullName = fullName.trim(),
-                    documentNumber = documentNumber.trim(),
-                    identifier = InputValidator.normalizeIdentifier(identifier),
-                    password = password,
+            val res = apiService.verifyPasswordRecovery(
+                PasswordRecoveryVerifyRequest(
+                    challengeId = challengeId.trim(),
+                    code = InputValidator.normalizeDigits(code.trim()),
                 ),
             )
-            SimpleApiOutcome.Success
-        } catch (http: HttpException) {
-            when (http.code()) {
-                429 -> SimpleApiOutcome.RateLimited
-                else -> SimpleApiOutcome.ServerUnavailable
+            if (res.resetToken.isBlank()) {
+                RecoveryVerifyOutcome.ServerUnavailable
+            } else {
+                RecoveryVerifyOutcome.Verified(
+                    resetToken = res.resetToken,
+                    expiresInSeconds = res.expiresInSeconds,
+                )
             }
+        } catch (http: HttpException) {
+            RecoveryVerifyOutcome.Error(AcmsErrorParser.parseHttpException(http))
         } catch (_: IOException) {
-            SimpleApiOutcome.NetworkUnavailable
+            RecoveryVerifyOutcome.NetworkUnavailable
         } catch (_: Exception) {
-            SimpleApiOutcome.ServerUnavailable
+            RecoveryVerifyOutcome.ServerUnavailable
         } finally {
             authMutex.unlock()
         }
     }
+
+    override suspend fun resetPasswordWithToken(
+        resetToken: String,
+        password: String,
+        confirmPassword: String,
+    ): RecoveryResetOutcome {
+        if (!authMutex.tryLock()) return RecoveryResetOutcome.DuplicateIgnored
+        return try {
+            val res = apiService.resetPasswordRecovery(
+                PasswordRecoveryResetRequest(
+                    resetToken = resetToken.trim(),
+                    password = password,
+                    confirmPassword = confirmPassword,
+                ),
+            )
+            if (res.ok) RecoveryResetOutcome.Success else RecoveryResetOutcome.ServerUnavailable
+        } catch (http: HttpException) {
+            RecoveryResetOutcome.Error(AcmsErrorParser.parseHttpException(http))
+        } catch (_: IOException) {
+            RecoveryResetOutcome.NetworkUnavailable
+        } catch (_: Exception) {
+            RecoveryResetOutcome.ServerUnavailable
+        } finally {
+            authMutex.unlock()
+        }
+    }
+
+    override suspend fun startPhoneVerification(): AcmsDomainResult<PhoneVerificationStartResponse> =
+        executeDomainCall { apiService.startPhoneVerification() }
+
+    override suspend fun verifyPhone(challengeId: String, code: String): AcmsDomainResult<OkResponse> =
+        executeDomainCall {
+            apiService.verifyPhone(
+                PhoneVerificationVerifyRequest(
+                    challengeId = challengeId.trim(),
+                    code = InputValidator.normalizeDigits(code.trim()),
+                ),
+            )
+        }
 
     override suspend fun restoreValidSession(): UserSession? {
         val now = nowEpochSecProvider()
@@ -539,30 +579,30 @@ class AuthRepository(
         }
     }
 
-    private suspend fun resolveValidDeviceId(): String {
-        val candidate = sessionStore.currentDeviceId()?.trim().orEmpty()
+    private suspend fun resolveValidDeviceId(accountIdentifier: String): String {
+        val candidate = if (accountIdentifier.isNotBlank()) {
+            sessionStore.deviceIdForAccount(accountIdentifier).trim()
+        } else {
+            sessionStore.currentDeviceId()?.trim().orEmpty()
+        }
         if (InputValidator.isValidDeviceId(candidate)) {
             return candidate
         }
-        return java.util.UUID.randomUUID().toString()
+        return EncryptedSessionStore.generateSecureDeviceId()
     }
 
     private fun mapHttpException(http: HttpException): AuthOutcome {
-        val status = http.code()
-        val retryAfter = http.response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
-        val parsedCode = runCatching {
-            val bodyStr = http.response()?.errorBody()?.string()
-            if (!bodyStr.isNullOrBlank()) errorAdapter.fromJson(bodyStr)?.code else null
-        }.getOrNull()
-
-        val code = AcmsBackendErrorCode.parse(parsedCode, status)
-        if (code == AcmsBackendErrorCode.UNKNOWN && status >= 500) {
+        val envelope = AcmsErrorParser.parseHttpException(http)
+        val code = AcmsBackendErrorCode.parse(envelope.code, envelope.httpStatus)
+        if (code == AcmsBackendErrorCode.UNKNOWN && envelope.httpStatus >= 500) {
             return AuthOutcome.ServerUnavailable
         }
         return AuthOutcome.BackendError(
             code = code,
-            httpStatus = status,
-            retryAfterSeconds = retryAfter,
+            httpStatus = envelope.httpStatus,
+            retryAfterSeconds = envelope.retryAfterSeconds,
+            requestId = envelope.requestId,
+            message = envelope.firstDisplayMessage(),
         )
     }
 

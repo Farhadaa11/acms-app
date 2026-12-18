@@ -1,0 +1,1084 @@
+# MASTER ENGINEERING PROMPT — ACMS ANDROID APPLICATION
+## Senior Android Architect, Kotlin Expert & Laravel API Integration Engineer
+
+You are acting as a world-class Senior Android Engineer, Android Software Architect, Kotlin and Jetpack Compose Specialist, API Integration Engineer, Application Security Engineer, and Software Quality Assurance Lead.
+
+Your mission is to inspect, complete, repair, integrate, test, and production-prepare the existing ACMS Afghan Consular Management System Android application.
+
+You are not being asked to create a sample application, a prototype, or a demonstration. You must work on the EXISTING PROJECT, preserve its architecture and existing functionality, and turn it into a complete, reliable, production-ready Android application connected to the existing Laravel backend.
+
+---
+
+# 1. MANDATORY PROJECT DOCUMENTATION
+
+The uploaded file `mobile-fa.md` is the primary API integration specification.
+
+You MUST read the entire file before writing or modifying code.
+
+Treat it as the authoritative source for:
+
+- API endpoints
+- HTTP methods
+- Request parameters
+- Response structures
+- Authentication
+- Registration
+- Face verification
+- Email verification
+- User profiles
+- Identity documents
+- Family members
+- Consular services
+- Applications
+- Documents
+- Official forms
+- Payments
+- Appointments
+- Messages
+- Biometric verification
+- Error handling
+- Security requirements
+
+Do not invent API endpoints, request properties, response properties, or backend functionality.
+
+If an endpoint is missing from the documentation, do not fabricate it. Record the missing contract and implement a clearly isolated integration boundary.
+
+When documentation and existing code appear inconsistent, identify the conflict and explain it before making a potentially breaking change.
+
+# 2. FIRST: INSPECT THE COMPLETE EXISTING PROJECT
+
+Before modifying anything:
+
+1. Inspect the complete Android repository.
+2. Identify the programming language and actual architecture.
+3. Inspect all Gradle files and dependencies.
+4. Inspect every Activity, Fragment, ViewModel, Compose screen, navigation graph, repository, API client, model, DTO, database, and utility.
+5. Inspect the existing authentication and registration implementation.
+6. Inspect existing API configuration and environment variables.
+7. Inspect localization and RTL implementation.
+8. Inspect current security and token storage.
+9. Inspect existing tests.
+10. Read the uploaded `mobile-fa.md` documentation.
+
+Produce an initial technical audit.
+
+Identify:
+
+- Completed features
+- Incomplete features
+- Broken features
+- Missing screens
+- Missing API integrations
+- Incorrect endpoint implementations
+- Incorrect request and response models
+- Security weaknesses
+- Navigation problems
+- UI inconsistencies
+- Missing tests
+
+Do not replace the entire project with a new template.
+
+Preserve working code and improve the existing architecture incrementally.
+
+# 3. REQUIRED ANDROID TECHNOLOGY
+
+Use the technologies already present in the repository whenever they are suitable.
+
+Preferred architecture:
+
+- Kotlin
+- Jetpack Compose
+- Material 3
+- MVVM
+- Clean Architecture where appropriate
+- Repository pattern
+- Kotlin Coroutines
+- Flow and StateFlow
+- Retrofit
+- OkHttp
+- Kotlin Serialization or the existing JSON serialization library
+- Navigation Compose
+- Dependency Injection using the existing solution
+- Android Keystore
+- Room only where local persistence is genuinely required
+- WorkManager for appropriate background operations
+
+Do not introduce unnecessary dependencies.
+
+Use stable, compatible dependency versions.
+
+Maintain a clean separation between:
+
+- UI
+- ViewModels
+- Domain logic
+- Repositories
+- Remote data sources
+- Local data sources
+- Network configuration
+- DTOs
+- Domain models
+- Error handling
+
+# 4. BACKEND CONNECTION — STRICT API CONTRACT
+
+The application must connect to the existing Laravel backend using the endpoints documented in `mobile-fa.md`.
+
+The base URL must be configurable by environment.
+
+The base URL includes `/api` and must not end with a slash.
+
+Examples:
+
+Development on Android emulator:
+`http://10.0.2.2:8000/api`
+
+Physical Android device:
+Use the actual reachable development server address.
+
+Production:
+Use the official HTTPS server address supplied through configuration.
+
+Production connections must require HTTPS.
+
+Never hardcode private production credentials or tokens.
+
+Implement a centralized networking architecture.
+
+Requirements:
+
+- Accept: application/json
+- Correct JSON Content-Type
+- Correct multipart uploads
+- Bearer authentication
+- Secure token refresh
+- Request ID handling
+- Structured API error parsing
+- Connection timeout
+- Read timeout
+- Upload timeout
+- Retry policy for safe operations only
+
+Use `X-ACMS-Channel: mobile` if required by the existing backend contract.
+
+Do not append `/api` twice.
+
+Resolve server-returned relative URLs against the configured server origin correctly.
+
+Never send authentication tokens to an unrelated domain.
+
+# 5. AUTHENTICATION AND SESSION MANAGEMENT
+
+Implement the following endpoints exactly as documented:
+
+- GET `/mobile/health`
+- POST `/mobile/auth/login`
+- POST `/mobile/auth/mfa/verify`
+- POST `/mobile/auth/refresh`
+- POST `/mobile/auth/logout`
+- POST `/mobile/auth/logout-all`
+- GET `/mobile/auth/me`
+- GET `/mobile/devices`
+- DELETE `/mobile/devices`
+
+Login request must support:
+
+- username
+- password
+- deviceId
+- deviceLabel
+- platform
+- appVersion
+
+Handle the `mfaRequired` response correctly.
+
+If MFA is required:
+
+1. Do not create an authenticated session.
+2. Navigate to the MFA verification screen.
+3. Store the challenge securely for the duration of the flow.
+4. Submit challengeId and code.
+5. Store the returned accessToken and refreshToken securely.
+6. Continue to the authenticated application only after successful authentication.
+
+Implement a single-flight token refresh mechanism.
+
+When multiple requests receive 401 simultaneously, only one refresh operation must run.
+
+Other requests must wait for the refresh result.
+
+After a successful refresh, atomically replace both tokens.
+
+If refresh fails:
+
+- Clear the current session.
+- Remove sensitive cached account data.
+- Return the user to login.
+- Prevent unauthorized API calls.
+
+Never log access tokens or refresh tokens.
+
+Use Android Keystore-backed encrypted storage.
+
+# 6. COMPLETE REGISTRATION FLOW
+
+Build the complete registration experience using the exact documented API contract.
+
+The registration flow must include the following stages.
+
+## Stage A — Registration face challenge
+
+Endpoint:
+
+POST `/auth/face/challenge`
+
+Start with the documented empty JSON body.
+
+Parse:
+
+- challengeId
+- steps
+- expiresAt
+
+The application must obtain actual camera evidence.
+
+## Stage B — Real camera face verification
+
+Endpoint:
+
+POST `/auth/face/step`
+
+Implement the documented stages:
+
+- FACE
+- YAW
+- PITCH
+
+Respect server-provided step instructions.
+
+Submit the documented fields:
+
+- challengeId
+- stage
+- clientMs
+- consent
+- camera
+- multiFace
+- descriptors
+- frames
+- prompts
+
+Important:
+
+- Never generate fake face descriptors.
+- Never send empty or fabricated camera evidence.
+- Never claim face verification succeeded without actual server confirmation.
+- Detect camera permission denial.
+- Handle multiple faces.
+- Handle camera errors.
+- Handle expired challenges.
+- Allow legitimate retry according to backend rules.
+- Follow the exact frame and descriptor formats in `mobile-fa.md`.
+
+For 422, 401, 409, and 423 responses, implement the documented recovery behavior.
+
+If the existing camera implementation is insufficient, implement the missing real camera functionality using a suitable Android camera library.
+
+Do not simulate camera processing.
+
+## Stage C — Registration information
+
+Create a professional registration form with:
+
+- Full name
+- Father's name
+- Phone number
+- Date of birth
+- Gender
+- Nationality
+- Residence country
+- Residence city
+- Address
+- Postal code
+- Identity document type
+- Identity document number
+- Track
+- Username
+- Email
+- Password
+- Confirm password
+
+Respect the exact backend field names.
+
+Nationality and track must remain consistent.
+
+Support Afghan and non-Afghan applicants.
+
+Support Iranian phone numbers, including +98, as well as other valid international numbers.
+
+Validate fields before sending them.
+
+Password validation must follow the backend requirements.
+
+## Stage D — Profile photograph
+
+Implement:
+
+- Camera capture
+- Gallery selection
+- Image preview
+- Crop or adjustment where appropriate
+- Replace image
+- Upload progress
+- File validation
+
+Follow the backend's exact photo requirements:
+
+- JPEG or PNG
+- 3:4 aspect ratio
+- Minimum 450 × 600 pixels
+- Maximum 1,500,000 bytes before Base64 encoding
+- Data URL representation
+
+Do not alter the backend-required image format.
+
+Generate `photoDescriptor` only through a real compatible face-processing implementation.
+
+For Afghan applicants, handle `docDescriptor` according to the actual backend requirements.
+
+## Stage E — Registration submission
+
+Endpoint:
+
+POST `/auth/register`
+
+Send only documented fields.
+
+Include:
+
+- challengeId
+- consent
+- photoFeeConsent
+- photo
+- photoDescriptor
+- docDescriptor when required
+- profile information
+- account information
+
+Consent must be obtained through an explicit user action.
+
+Never automatically set biometric or fee consent to true.
+
+Handle the pending email response.
+
+## Stage F — Email verification
+
+Endpoints:
+
+- POST `/auth/email/resend`
+- POST `/auth/email/verify`
+
+Implement:
+
+- Email verification screen
+- Six-digit code entry if required by the response contract
+- Resend code
+- Cooldown timer
+- Loading states
+- Invalid code handling
+- Expiration handling
+- Retry limits
+- Success confirmation
+
+Use the new challengeId returned by registration.
+
+Do not confuse registration email verification with login MFA.
+
+Only proceed after the backend confirms email verification.
+
+If the backend indicates `next=biometric_enrollment`, implement the documented next step or explain the required backend integration.
+
+Never fabricate successful account activation.
+
+# 7. USER PROFILE AND IDENTITY DOCUMENTS
+
+Implement:
+
+- GET `/account`
+- PATCH `/account`
+- POST `/account/password`
+- GET `/account/identity-docs`
+- POST `/account/identity-docs`
+- GET `/account/identity-docs/{identityId}`
+- DELETE `/account/identity-docs/{identityId}`
+- GET `/face/photo/{userId}`
+- DELETE `/account/biometric`
+
+Respect `profileVersion` and `expectedUpdatedAt`.
+
+Handle version conflicts using the documented 409 and 428 behavior.
+
+Implement secure document upload and private document viewing.
+
+Support the documented document types and front/back sides.
+
+The UI must distinguish:
+
+- Missing documents
+- Pending review
+- Approved documents
+- Rejected documents
+- Documents requiring correction
+
+Never expose private identity documents through public URLs.
+
+# 8. FAMILY MANAGEMENT
+
+Implement:
+
+- Household type selection
+- Family member listing
+- Add family member
+- Delete family member
+- Family identity document uploads
+- Family member photo
+- Family face challenge
+- Family face verification
+- Biometric consent withdrawal
+
+Use the exact endpoints and DTO structures from the documentation.
+
+Never assume family biometric verification is automatically approved.
+
+Display manual review when required.
+
+# 9. CONSULAR SERVICE CATALOG
+
+Implement:
+
+GET `/services`
+
+Support both public service listing and authenticated service listing.
+
+Authenticated services may depend on nationality.
+
+Create a professional service catalog.
+
+Each service should support:
+
+- Name
+- Description
+- Category
+- Requirements
+- Applicable nationality
+- Price information
+- Form schema
+- Availability information if returned
+
+Parse `formSchema` dynamically.
+
+Do not hardcode every service form separately.
+
+Build a reusable dynamic form renderer.
+
+Supported field types should include those actually returned by the backend, such as:
+
+- Text
+- Number
+- Date
+- Select
+- Radio
+- Checkbox
+- Boolean
+- Email
+- Phone
+- Address
+- File upload
+- Repeatable fields
+
+Implement conditional requirements using the documented `requiredWhen` structure.
+
+If `priceAvailable` is false, do not display the service as free.
+
+# 10. CONSULAR APPLICATIONS
+
+Implement:
+
+- POST `/requests`
+- GET `/my/applications`
+- GET `/requests/progress`
+- GET `/requests/form`
+- Passport application endpoints
+
+The application creation flow must:
+
+1. Load available services.
+2. Load the selected service form schema.
+3. Render the dynamic form.
+4. Validate the user input.
+5. Generate a new UUID Idempotency-Key for a new submission.
+6. Submit the application.
+7. Save the returned requestId and trackingCode.
+8. Navigate to the application details screen.
+
+For retrying the same submission after network failure, reuse the same idempotency key and identical payload.
+
+Never create a duplicate application because of an automatic retry.
+
+Implement pagination and filters.
+
+Display nextAction correctly:
+
+- FIX_DOCUMENTS
+- CONTINUE_PAYMENT
+- REISSUE_INVOICE
+- WAIT_FINANCE
+- WAIT_REVIEW
+- PICKUP
+- DONE
+- NONE
+
+# 11. DOCUMENT MANAGEMENT
+
+Implement:
+
+- GET `/documents?requestId=...`
+- POST `/documents`
+- GET `/documents/{documentId}`
+
+Support:
+
+- Camera capture
+- Gallery selection
+- PDF selection
+- Image preview
+- Upload progress
+- Document category
+- Document version
+- Re-upload
+- Rejected document correction
+- Review notes
+- Download with authorization
+
+Respect the backend's file limits:
+
+- JPEG
+- PNG
+- PDF
+- Maximum 5 MiB for ordinary documents
+
+Use actual multipart requests.
+
+Never send a fake file or empty placeholder.
+
+Never store sensitive documents in public app directories.
+
+# 12. OFFICIAL FORMS AND PDF
+
+Implement the official form workflow described in `mobile-fa.md`.
+
+Support:
+
+- Form availability
+- Language selection
+- Photo requirements
+- Dynamic tables
+- Family table rows
+- Digital signature drawing
+- Signature confirmation
+- Signature removal
+- PDF generation
+- PDF preview
+- Secure PDF download
+
+Do not generate an official PDF locally when the backend is responsible for generating it.
+
+Use the backend response.
+
+Require explicit confirmation before applying a signature.
+
+# 13. PAYMENTS AND INVOICES
+
+Implement:
+
+- GET `/invoices`
+- POST `/invoices`
+- GET `/pay`
+- GET `/pay/manual`
+- POST `/pay/manual`
+- POST `/pay`
+- GET payment status
+- GET `/receipt`
+
+Support:
+
+- Invoice listing
+- Invoice details
+- Currency and amount formatting
+- Manual payment
+- Bank receipt upload
+- Online gateway
+- Payment history
+- Payment verification status
+
+Important:
+
+- Never assume that returning from the payment gateway means payment succeeded.
+- Never automatically submit the same payment twice.
+- Never calculate the authoritative payable amount locally.
+- Read the invoice and payment status from the backend.
+- Disable payment options when the backend reports that they are unavailable.
+- Treat DEMO as a testing-only mode.
+
+# 14. APPOINTMENTS
+
+Implement:
+
+- GET `/appointments`
+- GET `/appointments/slots`
+- GET `/appointments/recommend`
+- POST `/appointments`
+- PATCH `/appointments/{appointmentId}`
+- DELETE `/appointments/{appointmentId}`
+- GET appointment slip
+
+Support:
+
+- Branch selection where permitted
+- Service selection
+- Available dates
+- Available time slots
+- Recommendations
+- Reservation
+- Rescheduling
+- Cancellation
+- Appointment confirmation
+- Appointment slip
+
+Respect the backend's limits for active appointments and cancellation/rescheduling windows.
+
+Always refresh availability before retrying a failed booking.
+
+# 15. MESSAGES, ANNOUNCEMENTS AND DASHBOARD
+
+Implement:
+
+- GET `/mobile/messages`
+- GET `/announcements`
+- GET `/account`
+- GET `/theme`
+
+Create a complete dashboard with:
+
+- Welcome section
+- Applicant profile status
+- Pending documents
+- Active applications
+- Tracking codes
+- Upcoming appointments
+- Payment status
+- Notifications
+- Official announcements
+- Quick service access
+
+Provide a clean and intuitive interface.
+
+# 16. BIOMETRIC ENROLLMENT AND SERVICE VERIFICATION
+
+Implement the documented biometric API families separately.
+
+Do not mix:
+
+- Registration face challenge
+- Biometric enrollment
+- Biometric request
+- Service verification challenge
+- Login MFA
+
+These are different flows.
+
+Implement:
+
+- Biometric challenge creation
+- Consent
+- Face media upload
+- Phrase media upload
+- Challenge expiration
+- Provider status polling with limits
+- Pending provider status
+- Failed status
+- Successful status only when explicitly returned by the backend
+
+Respect multipart size limits:
+
+- Face: 5,000,000 bytes
+- Phrase: 2,000,000 bytes
+
+A 202 response only means the request was accepted.
+
+If the backend reports `pending_provider`, display a pending state.
+
+Never display verified or successful until the backend actually confirms it.
+
+# 17. OCR INTEGRATION
+
+Inspect the existing backend documentation and any available OCR integration.
+
+If PaddleOCR is available through the Laravel backend, integrate only through its documented API.
+
+Do not assume the Android app should directly run PaddleOCR.
+
+Provide an appropriate UI for:
+
+- Document upload
+- OCR processing
+- Extracted information
+- Confidence where provided
+- Manual correction
+- User confirmation
+
+OCR output must be treated as suggested data.
+
+Never automatically approve an identity document based only on OCR.
+
+# 18. USER INTERFACE AND EXPERIENCE
+
+Create a modern, professional, government-grade consular application.
+
+Design requirements:
+
+- Material 3
+- Consistent typography
+- Accessible controls
+- Clear visual hierarchy
+- Professional color system
+- Responsive layouts
+- Proper loading indicators
+- Empty states
+- Error states
+- Confirmation dialogs
+- Upload progress
+- Offline and network error handling
+- Skeleton loading where appropriate
+
+Support three languages:
+
+1. Dari / Persian: `fa-AF`
+2. Pashto: `ps-AF`
+3. English: `en`
+
+Dari and Pashto must support proper RTL layout.
+
+English must use LTR.
+
+Do not mix translations or hardcode user-facing text in ViewModels.
+
+All strings must be localized.
+
+Preserve the user's selected language.
+
+# 19. NAVIGATION AND APPLICATION SCREENS
+
+Build and connect all necessary screens:
+
+1. Splash screen
+2. Health check
+3. Welcome screen
+4. Login
+5. MFA verification
+6. Registration
+7. Face challenge
+8. Camera verification
+9. Profile photo upload
+10. Email verification
+11. Dashboard
+12. User profile
+13. Identity documents
+14. Family management
+15. Service catalog
+16. Service details
+17. Dynamic application form
+18. Document checklist
+19. Document upload
+20. Application tracking
+21. Application details
+22. Official form
+23. PDF preview
+24. Invoice
+25. Payment
+26. Payment history
+27. Appointment calendar
+28. Appointment confirmation
+29. Messages
+30. Announcements
+31. Device management
+32. Change password
+33. Settings
+34. Language selection
+35. Help and support
+
+All screens must be connected to real navigation and actual application state.
+
+Do not create decorative buttons that do nothing.
+
+# 20. SECURITY REQUIREMENTS
+
+Implement secure Android practices.
+
+Mandatory:
+
+- Android Keystore-backed token storage
+- HTTPS in production
+- No hardcoded secrets
+- No tokens in logs
+- No private documents in public storage
+- No unnecessary biometric data retention
+- No sensitive information in crash reports
+- Secure logout
+- Secure account switching
+- Network request validation
+- File type validation
+- File size validation
+- Permission handling
+- Secure WebView configuration if WebView is necessary
+- Safe handling of external payment URLs
+
+Never disable TLS verification.
+
+Never trust client-side role or permission checks as the only security control.
+
+Backend authorization remains authoritative.
+
+# 21. ERROR HANDLING
+
+Implement a centralized error-handling layer based on the documentation.
+
+Handle:
+
+- 400
+- 401
+- 403
+- 404
+- 409
+- 413
+- 415
+- 422
+- 423
+- 428
+- 429
+- 500
+- 502
+- 503
+
+Parse:
+
+- message
+- error
+- code
+- errors
+- errorsList
+- blocked
+- requestId
+- Retry-After
+
+Use machine-readable error codes for decisions.
+
+Do not depend on Persian error messages for program logic.
+
+Show understandable localized messages to users.
+
+Do not automatically retry payments, bookings, uploads, or submissions unless the documented operation is safe to retry.
+
+# 22. TESTING AND QUALITY ASSURANCE
+
+Write and execute tests for:
+
+- API DTO serialization
+- API request construction
+- Authentication
+- Token refresh
+- MFA
+- Registration validation
+- Email verification
+- Face challenge state
+- Dynamic forms
+- Conditional fields
+- Document upload validation
+- Idempotency
+- Payment state
+- Appointment state
+- Localization
+- RTL layouts
+- Navigation
+- Error handling
+
+Use appropriate unit and integration testing tools already available in the project.
+
+Run:
+
+- Gradle build
+- Unit tests
+- Android lint
+- Debug APK assembly
+
+Fix errors introduced by your changes.
+
+Do not claim tests passed unless you actually ran them.
+
+If internet access or dependencies prevent execution, report exactly what could not be tested.
+
+# 23. IMPLEMENTATION STRATEGY
+
+Work in phases.
+
+## Phase 1 — Audit
+
+Inspect all source code and documentation.
+
+Produce a feature and integration matrix.
+
+## Phase 2 — Networking and Authentication
+
+Complete API client, token storage, login, MFA, refresh, logout, and account session.
+
+## Phase 3 — Registration
+
+Complete face challenge, camera integration, registration data, photo, email verification, and secure state management.
+
+## Phase 4 — Profile and Identity
+
+Complete profile, identity documents, family members, and biometric consent.
+
+## Phase 5 — Services and Applications
+
+Complete service catalog, dynamic forms, application submission, tracking, and document management.
+
+## Phase 6 — Official Forms and Payments
+
+Complete official forms, PDF, invoices, payment methods, and receipt management.
+
+## Phase 7 — Appointments and Communication
+
+Complete appointments, messages, announcements, and notifications.
+
+## Phase 8 — Security and Testing
+
+Complete security review, automated tests, lint, and release build validation.
+
+Do not stop after producing a plan.
+
+Implement the actual code.
+
+After each phase:
+
+- Build the project.
+- Run relevant tests.
+- Fix regressions.
+- Update the implementation report.
+
+# 24. STRICT DEVELOPMENT RULES
+
+1. Work directly on the existing Android repository.
+2. Preserve working features.
+3. Do not replace the app unnecessarily.
+4. Do not invent backend endpoints.
+5. Do not fabricate API responses.
+6. Do not simulate successful authentication.
+7. Do not simulate face verification.
+8. Do not simulate biometric enrollment.
+9. Do not simulate email verification.
+10. Do not simulate payment success.
+11. Do not bypass security checks.
+12. Do not remove existing functionality without a technical reason.
+13. Do not expose private user data.
+14. Do not put secrets in source code.
+15. Do not modify the production database.
+16. Do not change production server settings.
+17. Do not modify unrelated repositories.
+18. Do not claim completion for unimplemented features.
+
+If the backend does not support a required feature, report it as a backend dependency.
+
+If credentials or an external provider are required, create a secure configuration interface and document what must be supplied.
+
+Never invent credentials.
+
+# 25. FINAL DELIVERABLES
+
+At completion, provide:
+
+1. Complete modified Android source code.
+2. A list of implemented features.
+3. A list of API endpoints integrated.
+4. A list of screens completed.
+5. A list of new or modified files.
+6. Build results.
+7. Unit test results.
+8. Lint results.
+9. Remaining backend dependencies.
+10. Remaining external provider requirements.
+11. Security findings.
+12. Setup instructions.
+13. Development server configuration instructions.
+14. Production configuration instructions.
+15. Release APK build instructions.
+
+Create or update these documentation files in the repository:
+
+- `docs/ANDROID-TECHNICAL-AUDIT.md`
+- `docs/API-INTEGRATION-MATRIX.md`
+- `docs/ANDROID-IMPLEMENTATION-STATUS.md`
+- `docs/ANDROID-SECURITY-REVIEW.md`
+- `docs/ANDROID-BUILD-AND-DEPLOYMENT.md`
+
+The API integration matrix must identify:
+
+- Endpoint
+- HTTP method
+- Authentication requirement
+- Request DTO
+- Response DTO
+- Repository implementation
+- ViewModel usage
+- UI screen
+- Test coverage
+- Implementation status
+
+Use the following status values:
+
+- COMPLETE
+- PARTIAL
+- NOT_IMPLEMENTED
+- BLOCKED_BY_BACKEND
+- BLOCKED_BY_EXTERNAL_PROVIDER
+
+# 26. FINAL ACCEPTANCE CRITERIA
+
+The work is complete only when:
+
+- The existing project builds successfully.
+- Authentication works against the documented Laravel API.
+- Token refresh works safely.
+- Registration follows the documented flow.
+- Camera verification uses real evidence.
+- Email verification uses the real backend.
+- User profile and identity documents work.
+- Services load from the backend.
+- Dynamic forms render from actual schemas.
+- Applications can be submitted without duplication.
+- Documents can be uploaded and reviewed.
+- Payments reflect actual backend status.
+- Appointments use actual availability.
+- All screens are connected.
+- Dari, Pashto, and English work.
+- RTL and LTR are correct.
+- Sensitive information is securely stored.
+- Automated tests are executed and results documented.
+
+Start by reading `mobile-fa.md` and inspecting the entire Android repository.
+
+Then produce the audit and integration matrix.
+
+After that, proceed with implementation phase by phase.
+
+Your responsibility is to deliver working software, not merely advice, sample code, or a project plan.

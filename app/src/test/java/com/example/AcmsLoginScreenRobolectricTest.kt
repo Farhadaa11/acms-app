@@ -1,6 +1,7 @@
 package com.example
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -8,22 +9,28 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import com.example.auth.ApiStatusResponse
 import com.example.auth.AuthApiService
 import com.example.auth.AuthMeResponse
 import com.example.auth.AuthMeUser
 import com.example.auth.AuthRepository
-import com.example.auth.FaceCompleteRequest
-import com.example.auth.ForgotPasswordRequest
+import com.example.auth.DeviceRevokeResponse
 import com.example.auth.LoginPreferencesSnapshot
 import com.example.auth.LogoutRequest
 import com.example.auth.LogoutResponse
 import com.example.auth.MfaVerifyRequest
 import com.example.auth.MobileAuthResponse
+import com.example.auth.MobileDevicesResponse
 import com.example.auth.MobileLoginRequest
+import com.example.auth.OkResponse
+import com.example.auth.PasswordRecoveryResetRequest
+import com.example.auth.PasswordRecoveryStartRequest
+import com.example.auth.PasswordRecoveryStartResponse
+import com.example.auth.PasswordRecoveryVerifyRequest
+import com.example.auth.PasswordRecoveryVerifyResponse
+import com.example.auth.PhoneVerificationStartResponse
+import com.example.auth.PhoneVerificationVerifyRequest
 import com.example.auth.RefreshTokenRequest
 import com.example.auth.RefreshTokenResponse
-import com.example.auth.RegisterRequest
 import com.example.auth.SessionStorage
 import com.example.auth.UserSession
 import com.example.localization.AcmsLanguage
@@ -73,9 +80,6 @@ class AcmsLoginScreenRobolectricTest {
             override suspend fun verifyMfa(request: MfaVerifyRequest) =
                 MobileAuthResponse(requestId = "req-mfa")
 
-            override suspend fun completeFaceChallenge(request: FaceCompleteRequest) =
-                MobileAuthResponse(requestId = "req-face")
-
             override suspend fun refreshToken(request: RefreshTokenRequest) = RefreshTokenResponse(
                 accessToken = "refreshed_access_tok",
                 refreshToken = "refreshed_refresh_tok",
@@ -84,7 +88,7 @@ class AcmsLoginScreenRobolectricTest {
 
             override suspend fun logout(request: LogoutRequest) = LogoutResponse(ok = true)
 
-            override suspend fun logoutAll() = LogoutResponse(ok = true)
+            override suspend fun logoutAll(body: Map<String, String>) = LogoutResponse(ok = true)
 
             override suspend fun getMe() = AuthMeResponse(
                 user = AuthMeUser("u1", "0799123456", "Ahmad Ahmadi", "CITIZEN", true),
@@ -92,11 +96,24 @@ class AcmsLoginScreenRobolectricTest {
 
             override suspend fun getMeWithToken(bearerAuthorization: String) = getMe()
 
-            override suspend fun forgotPassword(request: ForgotPasswordRequest) =
-                ApiStatusResponse("ok")
+            override suspend fun listDevices() = MobileDevicesResponse()
 
-            override suspend fun register(request: RegisterRequest) =
-                ApiStatusResponse("ok")
+            override suspend fun revokeDevice(deviceId: String) = DeviceRevokeResponse(ok = true, revoked = true)
+
+            override suspend fun startPasswordRecovery(request: PasswordRecoveryStartRequest) =
+                PasswordRecoveryStartResponse(challengeId = "rec-1")
+
+            override suspend fun verifyPasswordRecovery(request: PasswordRecoveryVerifyRequest) =
+                PasswordRecoveryVerifyResponse(resetToken = "rst-1")
+
+            override suspend fun resetPasswordRecovery(request: PasswordRecoveryResetRequest) =
+                OkResponse(ok = true)
+
+            override suspend fun startPhoneVerification(body: Map<String, String>) =
+                PhoneVerificationStartResponse(challengeId = "pv-1")
+
+            override suspend fun verifyPhone(request: PhoneVerificationVerifyRequest) =
+                OkResponse(ok = true)
         }
         val repo = AuthRepository(api, storage)
         val viewModel = LoginViewModel(repo, storage)
@@ -247,10 +264,10 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.onNodeWithTag("close_attribution_button").performClick()
         composeTestRule.waitForIdle()
 
-        // Click Register from Welcome screen -> lands directly on Register tab
+        // Click Register from Welcome screen -> lands on Register tab panel
         composeTestRule.onNodeWithTag("welcome_register_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("register_name_input").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("open_registration_flow_button").performScrollTo().assertIsDisplayed()
 
         // Return to Welcome screen via top back button
         composeTestRule.onNodeWithTag("login_back_to_welcome_button").performScrollTo().performClick()
@@ -269,32 +286,6 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.onNodeWithTag("forgot_back_button").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("acms_login_card").assertIsDisplayed()
-    }
-
-    @Test
-    fun `register screen supports selecting Iran phone region and submitting Iranian mobile number`() {
-        val (viewModel, _) = createTestApp(FakeApiMode.SUCCESS)
-        composeTestRule.setContent {
-            AcmsCitizenTheme {
-                AcmsCitizenApp(viewModel = viewModel)
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("welcome_register_button").performScrollTo().performClick()
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("region_iran_button").performScrollTo().performClick()
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("register_name_input").performScrollTo().performTextInput("Farhad Alizahi")
-        composeTestRule.onNodeWithTag("register_document_input").performScrollTo().performTextInput("12345678")
-        composeTestRule.onNodeWithTag("identifier_input").performScrollTo().performTextInput("09123456789")
-        composeTestRule.onNodeWithTag("password_input").performScrollTo().performTextInput("StrongPass123")
-        composeTestRule.onNodeWithTag("register_submit_button").performScrollTo().performClick()
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("register_success_banner").performScrollTo().assertIsDisplayed()
     }
 
     private enum class FakeApiMode {

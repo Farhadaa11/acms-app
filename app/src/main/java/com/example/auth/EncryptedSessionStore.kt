@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
-import java.util.UUID
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -37,6 +37,7 @@ data class UserSession(
     val userId: String = "",
     val username: String = "",
     val active: Boolean = true,
+    val deviceId: String? = null,
 )
 
 data class LoginPreferencesSnapshot(
@@ -53,6 +54,7 @@ interface SessionStorage : AccessTokenProvider {
     val preferencesFlow: Flow<LoginPreferencesSnapshot>
     suspend fun saveLanguage(language: AcmsLanguage)
     suspend fun saveRememberMe(enabled: Boolean, identifier: String)
+    suspend fun deviceIdForAccount(accountKey: String): String = currentDeviceId().orEmpty()
 
     suspend fun updateTokens(
         refreshed: RefreshedTokenPair,
@@ -72,13 +74,13 @@ interface SessionStorage : AccessTokenProvider {
     override suspend fun currentAccessToken(): String? = readValidSession()?.accessToken
     override suspend fun currentRefreshToken(): String? =
         (readStoredSessionUnexpiredCheck() ?: readValidSession())?.refreshToken
-    override suspend fun currentDeviceId(): String? = null
+    override suspend fun currentDeviceId(): String? = readStoredSessionUnexpiredCheck()?.deviceId
 }
 
 /**
  * Stores non-sensitive UI preferences in DataStore and encrypts sensitive session tokens,
- * refresh tokens, roles, user metadata, and generated device ID with an AndroidKeyStore AES-256-GCM key.
- * Passwords and OTP codes are NEVER persisted anywhere.
+ * refresh tokens, roles, user metadata, and per-account 32-byte Base64URL device IDs using
+ * AndroidKeyStore AES-256-GCM. Passwords and OTP codes are NEVER persisted anywhere.
  */
 class EncryptedSessionStore(
     private val context: Context,
@@ -94,7 +96,8 @@ class EncryptedSessionStore(
 
     // In-memory fallback used only when AndroidKeyStore is unavailable (e.g., JVM unit tests)
     private var ephemeralSession: UserSession? = null
-    private var ephemeralDeviceId: String? = null
+    private val ephemeralAccountDevices = mutableMapOf<String, String>()
+    private var ephemeralDefaultDeviceId: String? = null
 
     override val preferencesFlow: Flow<LoginPreferencesSnapshot> =
         context.acmsPrefsDataStore.data.map { prefs ->
@@ -123,8 +126,37 @@ class EncryptedSessionStore(
         }
     }
 
+    /**
+     * Keeps a separate owner-bound 32-byte Base64URL-no-padding deviceId per account identifier
+     * (`mobile-fa.md` Section 2) so switching accounts on one install does not collide on server ownership.
+     */
+    override suspend fun deviceIdForAccount(accountKey: String): String {
+        val cleanKey = InputValidator.normalizeIdentifier(accountKey).lowercase()
+        if (cleanKey.isBlank()) return currentDeviceId()
+
+        ephemeralAccountDevices[cleanKey]?.takeIf { InputValidator.isValidDeviceId(it) }?.let { return it }
+        val storageKey = "$KEY_ACCOUNT_DEVICE_PREFIX${sha256Prefix(cleanKey)}"
+        val encrypted = securePrefs.getString(storageKey, null)
+        if (encrypted != null) {
+            val decrypted = decryptWithKeystore(encrypted)
+            if (!decrypted.isNullOrBlank() && InputValidator.isValidDeviceId(decrypted)) {
+                return decrypted
+            }
+        }
+
+        val generated = generateSecureDeviceId()
+        val encryptedNew = encryptWithKeystore(generated)
+        if (encryptedNew != null) {
+            securePrefs.edit().putString(storageKey, encryptedNew).apply()
+        } else {
+            ephemeralAccountDevices[cleanKey] = generated
+        }
+        return generated
+    }
+
     override suspend fun currentDeviceId(): String {
-        ephemeralDeviceId?.takeIf { InputValidator.isValidDeviceId(it) }?.let { return it }
+        readStoredSessionUnexpiredCheck()?.deviceId?.takeIf { InputValidator.isValidDeviceId(it) }?.let { return it }
+        ephemeralDefaultDeviceId?.takeIf { InputValidator.isValidDeviceId(it) }?.let { return it }
         val encrypted = securePrefs.getString(KEY_ENCRYPTED_DEVICE_ID, null)
         if (encrypted != null) {
             val decrypted = decryptWithKeystore(encrypted)
@@ -132,12 +164,12 @@ class EncryptedSessionStore(
                 return decrypted
             }
         }
-        val generated = UUID.randomUUID().toString()
+        val generated = generateSecureDeviceId()
         val encryptedNew = encryptWithKeystore(generated)
         if (encryptedNew != null) {
             securePrefs.edit().putString(KEY_ENCRYPTED_DEVICE_ID, encryptedNew).apply()
         } else {
-            ephemeralDeviceId = generated
+            ephemeralDefaultDeviceId = generated
         }
         return generated
     }
@@ -153,6 +185,7 @@ class EncryptedSessionStore(
             encodeField(session.userId),
             encodeField(session.username),
             session.active.toString(),
+            encodeField(session.deviceId.orEmpty()),
         ).joinToString("|")
 
         val encrypted = encryptWithKeystore(payload)
@@ -177,7 +210,7 @@ class EncryptedSessionStore(
         }
 
         val parts = decrypted.split("|")
-        if (parts.size !in setOf(3, 6, 9)) {
+        if (parts.size !in setOf(3, 6, 9, 10)) {
             clearSession()
             return null
         }
@@ -200,9 +233,10 @@ class EncryptedSessionStore(
         } else {
             emptySet()
         }
-        val userId = if (parts.size == 9) decodeField(parts[6]) else ""
-        val username = if (parts.size == 9) decodeField(parts[7]) else ""
-        val active = if (parts.size == 9) parts[8].toBooleanStrictOrNull() ?: true else true
+        val userId = if (parts.size >= 9) decodeField(parts[6]) else ""
+        val username = if (parts.size >= 9) decodeField(parts[7]) else ""
+        val active = if (parts.size >= 9) parts[8].toBooleanStrictOrNull() ?: true else true
+        val deviceId = if (parts.size >= 10) decodeField(parts[9]).ifBlank { null } else null
 
         if (token.isBlank()) {
             clearSession()
@@ -219,6 +253,7 @@ class EncryptedSessionStore(
             userId = userId,
             username = username,
             active = active,
+            deviceId = deviceId,
         )
     }
 
@@ -299,13 +334,30 @@ class EncryptedSessionStore(
     private fun decodeField(encoded: String): String =
         String(Base64.decode(encoded, Base64.NO_WRAP), StandardCharsets.UTF_8)
 
+    private fun sha256Prefix(input: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(StandardCharsets.UTF_8))
+        return digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "acms_citizen_session_aes_key_v1"
         private const val SECURE_PREFS_NAME = "acms_encrypted_session_store"
         private const val KEY_ENCRYPTED_SESSION = "session_blob_v1"
         private const val KEY_ENCRYPTED_DEVICE_ID = "device_id_blob_v1"
+        private const val KEY_ACCOUNT_DEVICE_PREFIX = "device_id_acc_"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
+
+        /**
+         * Generates 32 random bytes Base64URL without padding (43 characters, `[A-Za-z0-9_-]`),
+         * matching `mobile-fa.md` Section 2 (`22..64` chars).
+         */
+        fun generateSecureDeviceId(): String {
+            val bytes = ByteArray(32)
+            SecureRandom().nextBytes(bytes)
+            return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        }
     }
 }

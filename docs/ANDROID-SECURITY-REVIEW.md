@@ -1,23 +1,17 @@
-# ACMS Android Security Review
+# ACMS Citizen Android — Security & Play Policy Review
 
-## 1. Threat Model & Implemented Controls
+## Network & Transport Security
+- **HTTPS Enforced:** `android:usesCleartextTraffic="false"` in `AndroidManifest.xml` and `AcmsApiConfig` / `AcmsNetworkClientFactory` enforce HTTPS in release builds (`http://` is permitted solely on loopback test addresses in debug builds).
+- **Origin-Scoped Bearer Auth:** `AcmsAuthHeaderInterceptor` attaches `Authorization: Bearer` only to hosts matching the configured `ACMS_BASE_URL` origin, preventing credential leakage on external redirects.
+- **Safe Payment Redirects:** `OfficialFormConstraints.isSafeHttpsRedirectUrl` strictly requires `https://` before launching external browser intents from `BillingScreen`.
+- **Single-Flight Token Refresh:** `AcmsNetworkClientFactory` performs synchronized token refresh via `POST mobile/auth/refresh` and clears local Keystore session state on refresh failure.
 
-| Security Domain | Finding / Control | Code Evidence | Status |
-|---|---|---|---|
-| **Transport Security (TLS)** | Cleartext HTTP disabled at OS manifest level, network security config, and Retrofit factory (`https://` mandatory; loopback permitted only when explicit test flag `allowLocalhostHttpForTest = true` is passed). OkHttp enforces `MODERN_TLS` + `COMPATIBLE_TLS` and disables redirects (`followRedirects(false)`, `followSslRedirects(false)`). | `AndroidManifest.xml`, `res/xml/network_security_config.xml`, `AcmsNetworkClient.kt` | **PASS** |
-| **Backend Origin Configuration** | Fictional hardcoded URL (`https://acms-api.mfa.gov.af/v1/`) removed from `app/build.gradle.kts` and unit tests. Base URL injected via Secrets Gradle Plugin (`ACMS_API_BASE_URL` in `.env` / `.env.example`, default `"UNCONFIGURED"`), failing closed at runtime (`UnconfiguredAuthApiService` / `UnconfiguredConsularApiService`). | `app/build.gradle.kts`, `.env.example`, `AcmsAppContainer.kt` | **PASS** |
-| **Token & Credential Storage** | Access token, refresh token, roles, and device ID encrypted with `AndroidKeyStore` AES-256-GCM (`AES/GCM/NoPadding`). No plaintext disk fallback. Passwords never persisted and cleared from Compose UI state after submission. | `EncryptedSessionStore.kt`, `LoginViewModel.kt` | **PASS** |
-| **HTTP Logging & Redaction** | Debug logging uses `HttpLoggingInterceptor.Level.BASIC` (never `BODY`) and explicitly redacts `Authorization`, `Cookie`, `Set-Cookie`, and `X-Api-Key`. Disabled in release builds (`BuildConfig.DEBUG`). | `AcmsNetworkClient.kt` | **PASS** |
-| **Backup & Data Extraction** | `android:allowBackup="false"` set in `AndroidManifest.xml`. Note: `backup_rules.xml` and `data_extraction_rules.xml` remain template comments; keep `allowBackup="false"` and exclude `acms_encrypted_session_store.xml` explicitly if backup is ever enabled. | `AndroidManifest.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml` | **PASS** (with hardening note for Android 12+ rules) |
-| **Least-Privilege Permissions** | Manifest declares **only** `android.permission.INTERNET`. No unused storage, location, or camera permissions requested before CameraX workflows are implemented. | `AndroidManifest.xml` | **PASS** |
-| **Safe Image Decoding** | Flag & emblem assets decode via bounded `SafeImageAssetLoader` rejecting empty/corrupted byte payloads. | `SafeImageAssetLoader`, `AcmsSecurityAndAssetTest.kt` | **PASS** |
-| **Client-Side RBAC Guard** | `AcmsRolePolicy` mirrors strict `FINANCE` isolation from identity/OCR/face/video/forms; backend remains authoritative. | `AcmsRoleAccess.kt`, `ExampleUnitTest.kt` | **PASS (Boundary)** |
-| **CI/CD & APK Signing** | Previously `.github/workflows/build-apk.yml` auto-published `app-debug.apk` to GitHub Release `v1.0-latest` on every `push` without tests/lint. **Fixed:** `ci-verify` now runs tests, lint, and debug build uploaded only as CI artifact (`actions/upload-artifact@v4`); `release-apk` is strictly gated on manual `workflow_dispatch` + `confirm_release == 'APPROVE'` + real signing secrets + `https://` `ACMS_API_BASE_URL` + draft release. Note: pre-existing `assets/ACMS-Citizen.apk` in repo remains a debug-signed convenience artifact from an earlier step and must not be confused with a production-signed release. | `.github/workflows/build-apk.yml` | **FIXED** (Residual note on `assets/ACMS-Citizen.apk`) |
-| **R8 / ProGuard & Minification** | Added `proguard-rules.pro` rules for Retrofit, OkHttp, Moshi codegen/DTOs, and stack-trace preservation. However, `isMinifyEnabled = false` in `app/build.gradle.kts` (`buildTypes.release`) because release shrinking needs end-to-end verification once `ACMS_API_BASE_URL` and upload keystore are configured. | `app/proguard-rules.pro`, `app/build.gradle.kts` | **PARTIAL** (`proguard-rules.pro` ready; `isMinifyEnabled` still `false` pending R8 release verification) |
-| **Input & Digit Normalization** | Handles Persian (`۰-۹`) and Arabic (`٠-٩`) numerals, enforces length bounds (`MAX_INPUT_LENGTH = 128`), validates IR (`+98`/`09`), AF (`+93`/`07`), E.164 phones, email, and document numbers; sanitizes exception strings (no raw hostnames/stack traces shown in UI). | `InputValidator.kt`, `AuthRepository.kt`, `NetworkOutcome.kt` | **PASS** |
+## Storage, Backup & Logging Hygiene
+- **Hardware-Backed Token Storage:** Access and refresh tokens are encrypted via Android Keystore (`AES-256-GCM`) in `EncryptedSessionStore` (`android:allowBackup="false"` in manifest).
+- **Zero Sensitive Logging:** Codebase audit across `app/src/main/` confirms zero `Log.*` invocations dumping tokens, passwords, OTPs, identity numbers, or citizen photos.
+- **Upload & Download Guards:** `BinaryUploadGuard` and `PortalBusinessRules` validate magic bytes (JPEG, PNG, PDF, RIFF/ID3/Ogg/M4A/FLAC/WebM audio) and exact byte caps (`5 MiB` / `5,000,000` bytes / `2,000,000` bytes) prior to multipart upload, and reject `application/json` responses disguised as binary downloads.
 
-## 2. Residual Security Recommendations
-1. Once the production `ACMS_API_BASE_URL` domain is finalized, evaluate TLS certificate pinning (primary + backup SPKI pins via OkHttp `CertificatePinner` or `network_security_config.xml` `<pin-set>` with safe rotation policy).
-2. Add explicit `<exclude domain="sharedpref" path="acms_encrypted_session_store.xml"/>` inside `res/xml/backup_rules.xml` and `res/xml/data_extraction_rules.xml` as defense-in-depth alongside `allowBackup="false"`.
-3. Enable `isMinifyEnabled = true` and `isShrinkResources = true` in `app/build.gradle.kts` after testing a real `assembleRelease` APK with `proguard-rules.pro`.
-4. Ensure temporary CameraX image/video files (`MediaCaptureGateway.cleanupTemporaryMedia`) are written only to `context.cacheDir` (never external public media storage) and deleted immediately after verified upload.
+## Google Play Policy & Privacy Compliance
+- **Zero-Permission Media Selection:** Uses `ActivityResultContracts.PickVisualMedia` and SAF `ActivityResultContracts.OpenDocument` — never requests `READ_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, or `READ_MEDIA_VIDEO`.
+- **Least-Privilege Runtime Permissions:** Only `INTERNET` (normal) and `CAMERA` (runtime Compose permission prompt for live 6-stage face capture) are declared.
+- **Explicit Citizen Consent:** Registration (`consent`, `photoFeeConsent`), service verification (`/requests/verification/session`), and `v1` biometric challenges require explicit unchecked user opt-in before network calls.

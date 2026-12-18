@@ -309,63 +309,78 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun apiConfig_normalizesMobileBaseUrlWithoutDoubleSuffix() {
+    fun apiConfig_normalizesApiBaseUrlWithoutDoubleSuffix_andResolvesRelativeUrlsSafely() {
         assertEquals(
-            "https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/",
+            "https://sandwich-the-air-seconds.trycloudflare.com/api/",
             AcmsApiConfig.normalizeMobileBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com"),
         )
         assertEquals(
-            "https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/",
+            "https://sandwich-the-air-seconds.trycloudflare.com/api/",
             AcmsApiConfig.normalizeMobileBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com/api/mobile"),
         )
         assertEquals(
-            "https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/",
-            AcmsApiConfig.normalizeMobileBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/api/mobile/"),
+            "https://sandwich-the-air-seconds.trycloudflare.com/api/",
+            AcmsApiConfig.normalizeMobileBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com/api/api/"),
         )
         assertEquals("", AcmsApiConfig.normalizeMobileBaseUrl("UNCONFIGURED"))
-        assertFalse(AcmsApiConfig.isValidConfiguredBaseUrl("UNCONFIGURED"))
-        assertFalse(AcmsApiConfig.isValidConfiguredBaseUrl("http://acms.example.invalid/api/mobile/"))
-        assertTrue(AcmsApiConfig.isValidConfiguredBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/"))
+        assertFalse(AcmsApiConfig.isValidConfiguredBaseUrl("UNCONFIGURED", allowLoopbackHttpForTest = false))
+        assertFalse(AcmsApiConfig.isValidConfiguredBaseUrl("http://acms.example.invalid/api/", allowLoopbackHttpForTest = true))
+        assertTrue(AcmsApiConfig.isValidConfiguredBaseUrl("http://10.0.2.2:8000/api", allowLoopbackHttpForTest = true))
+        assertFalse(AcmsApiConfig.isValidConfiguredBaseUrl("http://10.0.2.2:8000/api", allowLoopbackHttpForTest = false))
+        assertTrue(AcmsApiConfig.isValidConfiguredBaseUrl("https://sandwich-the-air-seconds.trycloudflare.com/api/"))
 
-        val invalidClient = AcmsRetrofitClient(baseUrl = "http://acms.example.invalid/api/mobile/")
+        assertEquals(
+            "https://acms.example/api/requests/form?id=12",
+            AcmsApiConfig.resolveServerUrl("/api/requests/form?id=12", "https://acms.example/api"),
+        )
+        assertEquals(
+            "https://acms.example/api/documents/5?view=1",
+            AcmsApiConfig.resolveServerUrl("documents/5?view=1", "https://acms.example/api"),
+        )
+        assertNull(
+            AcmsApiConfig.resolveServerUrl("https://evil.example.com/api/requests/form?id=1", "https://acms.example/api"),
+        )
+
+        val invalidClient = AcmsRetrofitClient(baseUrl = "http://acms.example.invalid/api/")
         assertFalse(invalidClient.isConfigured)
         assertNull(invalidClient.createService(AcmsApiService::class.java))
 
-        val validClient = AcmsRetrofitClient(baseUrl = "https://sandwich-the-air-seconds.trycloudflare.com/api/mobile/")
+        val validClient = AcmsRetrofitClient(baseUrl = "https://sandwich-the-air-seconds.trycloudflare.com/api/")
         assertTrue(validClient.isConfigured)
         assertNotNull(validClient.createService(AcmsApiService::class.java))
     }
 
     @Test
     fun systemHealthRepository_mapsOkDegradedNetworkAndUnconfigured() = runTest {
+        fun stubAcmsService(block: suspend () -> MobileHealthResponse) = object : AcmsApiService {
+            override suspend fun getMobileHealth() = block()
+            override suspend fun getAnnouncements() = emptyList<com.example.data.remote.AnnouncementDto>()
+            override suspend fun getTheme() = com.example.data.remote.ThemeConfigResponse()
+            override suspend fun getPublicMedia(mediaId: String): retrofit2.Response<okhttp3.ResponseBody> =
+                retrofit2.Response.success(ByteArray(0).toResponseBody("image/png".toMediaType()))
+            override suspend fun resolveSeoRedirect(path: String) = com.example.data.remote.SeoRedirectResponse()
+        }
+
         val healthyRepo = SystemHealthRepository(
-            acmsApiService = object : AcmsApiService {
-                override suspend fun getMobileHealth() = MobileHealthResponse(ok = true)
-            },
+            acmsApiService = stubAcmsService { MobileHealthResponse(ok = true) },
             isBackendConfigured = true,
         )
         assertEquals(MobileHealthStatus.Healthy, healthyRepo.checkMobileHealth())
 
         val degradedRepo = SystemHealthRepository(
-            acmsApiService = object : AcmsApiService {
-                override suspend fun getMobileHealth() = MobileHealthResponse(ok = false)
-            },
+            acmsApiService = stubAcmsService { MobileHealthResponse(ok = false) },
             isBackendConfigured = true,
         )
         assertEquals(MobileHealthStatus.Degraded, degradedRepo.checkMobileHealth())
 
         val networkErrRepo = SystemHealthRepository(
-            acmsApiService = object : AcmsApiService {
-                override suspend fun getMobileHealth(): MobileHealthResponse = throw IOException("offline")
-            },
+            acmsApiService = stubAcmsService { throw IOException("offline") },
             isBackendConfigured = true,
         )
         assertEquals(MobileHealthStatus.NetworkUnavailable, networkErrRepo.checkMobileHealth())
 
         val unconfiguredRepo = SystemHealthRepository(
-            acmsApiService = object : AcmsApiService {
-                override suspend fun getMobileHealth() = MobileHealthResponse(ok = true)
-            },
+            acmsApiService = stubAcmsService { MobileHealthResponse(ok = true) },
             isBackendConfigured = false,
         )
         assertEquals(MobileHealthStatus.Unconfigured, unconfiguredRepo.checkMobileHealth())
@@ -517,6 +532,8 @@ class ExampleUnitTest {
             com.example.auth.AuthOutcome.BackendError(
                 code = com.example.auth.AcmsBackendErrorCode.INVALID_CREDENTIALS,
                 httpStatus = 401,
+                requestId = "r1",
+                message = "err",
             ),
             repo.login("citizen_01", "InvalidPass", false),
         )
@@ -524,6 +541,8 @@ class ExampleUnitTest {
             com.example.auth.AuthOutcome.BackendError(
                 code = com.example.auth.AcmsBackendErrorCode.ACCOUNT_LOCKED,
                 httpStatus = 423,
+                requestId = "r1",
+                message = "err",
             ),
             repo.login("citizen_01", "LockedPass1", false),
         )
@@ -532,6 +551,8 @@ class ExampleUnitTest {
                 code = com.example.auth.AcmsBackendErrorCode.RATE_LIMITED,
                 httpStatus = 429,
                 retryAfterSeconds = 45L,
+                requestId = "r1",
+                message = "err",
             ),
             repo.login("citizen_01", "RateLimit12", false),
         )
@@ -539,6 +560,8 @@ class ExampleUnitTest {
             com.example.auth.AuthOutcome.BackendError(
                 code = com.example.auth.AcmsBackendErrorCode.FACE_ENROLL_REQUIRED,
                 httpStatus = 403,
+                requestId = "r1",
+                message = "err",
             ),
             repo.login("citizen_01", "FaceEnroll1", false),
         )
@@ -546,6 +569,8 @@ class ExampleUnitTest {
             com.example.auth.AuthOutcome.BackendError(
                 code = com.example.auth.AcmsBackendErrorCode.MFA_SETUP_REQUIRED,
                 httpStatus = 403,
+                requestId = "r1",
+                message = "err",
             ),
             repo.login("citizen_01", "MfaSetupReq", false),
         )
@@ -608,70 +633,107 @@ class ExampleUnitTest {
             badOtp,
         )
 
-        val stepToFace = repo.verifyMfa(challengeId, "999999")
-        assertTrue(stepToFace is com.example.auth.AuthOutcome.FaceRequired)
-        assertEquals("4821", (stepToFace as com.example.auth.AuthOutcome.FaceRequired).voiceCode)
-
         val verified = repo.verifyMfa(challengeId, "۶۵۴۳۲۱", rememberIdentifier = "citizen_01", rememberMe = true)
         assertTrue(verified is com.example.auth.AuthOutcome.Success)
         assertEquals("acc_after_mfa", (verified as com.example.auth.AuthOutcome.Success).session.accessToken)
     }
 
     @Test
-    fun phase5_faceRequired_andAuthoritativeFaceComplete_neverFabricatesLocalSuccess() = runTest {
+    fun phase2_errorParser_extractsLaravelAndBiometricEnvelopes_andDeviceIdFormat() {
+        val deviceId = com.example.auth.EncryptedSessionStore.generateSecureDeviceId()
+        assertEquals(43, deviceId.length)
+        assertTrue(InputValidator.isValidDeviceId(deviceId))
+
+        val biometricEnv = com.example.core.network.AcmsErrorParser.parseJsonBody(
+            rawBody = """{"error":{"code":"BIOMETRIC_FRAME_INVALID","message":"Low light"},"soft":true,"session":{"steps":["LOOK_RIGHT","NOD_UP"]},"requestId":"req-bio-1"}""",
+            httpStatus = 422,
+        )
+        assertEquals("BIOMETRIC_FRAME_INVALID", biometricEnv.normalizedCode)
+        assertEquals("Low light", biometricEnv.firstDisplayMessage())
+        assertTrue(biometricEnv.soft)
+        assertEquals(listOf("LOOK_RIGHT", "NOD_UP"), biometricEnv.resetSteps)
+        assertEquals("req-bio-1", biometricEnv.requestId)
+
+        val validationEnv = com.example.core.network.AcmsErrorParser.parseJsonBody(
+            rawBody = """{"message":"Validation failed","errors":{"phone":["Invalid phone format"],"postalCode":"Invalid postal"},"blocked":["FORM_NOT_GENERATED"]}""",
+            httpStatus = 422,
+            headerRequestId = "hdr-99",
+            retryAfterSeconds = 30L,
+        )
+        assertEquals(listOf("Invalid phone format"), validationEnv.errors["phone"])
+        assertEquals(listOf("Invalid postal"), validationEnv.errors["postalCode"])
+        assertEquals(listOf("FORM_NOT_GENERATED"), validationEnv.blocked)
+        assertEquals("hdr-99", validationEnv.requestId)
+        assertEquals(30L, validationEnv.retryAfterSeconds)
+    }
+
+    @Test
+    fun phase2_devices_passwordRecovery3Step_andPhoneVerification_workEndToEnd() = runTest {
         val storage = InMemoryTestSessionStorage()
-        val faceChallengeId = "challenge_face_123456789012345678901234567890"
-        var backendAuthorized = false
+        var resetTokenSent: String? = null
+        var revokedDeviceId: String? = null
+        var verifiedPhoneCode: String? = null
 
-        val repo = com.example.auth.AuthRepository(
-            apiService = FakePhase5AuthApi(
-                onLogin = {
-                    com.example.auth.MobileAuthResponse(
-                        faceRequired = true,
-                        challengeId = faceChallengeId,
-                        steps = listOf("BLINK", "HEAD_RIGHT"),
-                        voiceCode = "9134",
-                        expiresAt = "2026-12-15T14:15:00Z",
-                    )
-                },
-                onCompleteFace = {
-                    if (!backendAuthorized) {
-                        throw HttpException(
-                            retrofit2.Response.error<com.example.auth.MobileAuthResponse>(
-                                400,
-                                """{"code":"BAD_REQUEST"}""".toResponseBody("application/json".toMediaType()),
-                            ),
-                        )
-                    }
-                    com.example.auth.MobileAuthResponse(
-                        accessToken = "acc_after_face",
-                        refreshToken = "ref_after_face",
-                        expiresIn = 1800L,
-                    )
-                },
-            ),
-            sessionStore = storage,
+        val api = FakePhase5AuthApi(
+            onListDevices = {
+                com.example.auth.MobileDevicesResponse(
+                    devices = listOf(
+                        com.example.auth.MobileDeviceDto(
+                            deviceId = "dev-1",
+                            deviceLabel = "Pixel 8",
+                            platform = "android",
+                            current = true,
+                        ),
+                    ),
+                )
+            },
+            onRevokeDevice = { id ->
+                revokedDeviceId = id
+                com.example.auth.DeviceRevokeResponse(ok = true, revoked = true)
+            },
+            onStartRecovery = { req ->
+                assertEquals("rubika", req.channel)
+                com.example.auth.PasswordRecoveryStartResponse(challengeId = "rec-chal-1")
+            },
+            onVerifyRecovery = { req ->
+                assertEquals("123456", req.code)
+                com.example.auth.PasswordRecoveryVerifyResponse(resetToken = "rst-tok-1", expiresInSeconds = 600L)
+            },
+            onResetRecovery = { req ->
+                resetTokenSent = req.resetToken
+                com.example.auth.OkResponse(ok = true)
+            },
+            onStartPhoneVerify = {
+                com.example.auth.PhoneVerificationStartResponse(challengeId = "pv-chal-1", alreadyVerified = false)
+            },
+            onVerifyPhone = { req ->
+                verifiedPhoneCode = req.code
+                com.example.auth.OkResponse(ok = true)
+            },
         )
+        val repo = com.example.auth.AuthRepository(api, storage)
 
-        val faceOutcome = repo.login("citizen_01", "ValidPass123", false)
-        assertEquals(
-            com.example.auth.AuthOutcome.FaceRequired(
-                challengeId = faceChallengeId,
-                steps = listOf("BLINK", "HEAD_RIGHT"),
-                voiceCode = "9134",
-                expiresAt = "2026-12-15T14:15:00Z",
-            ),
-            faceOutcome,
-        )
+        val devices = repo.listDevices()
+        assertTrue(devices is com.example.core.network.AcmsDomainResult.Success)
+        assertEquals(1, (devices as com.example.core.network.AcmsDomainResult.Success).data.size)
 
-        val failedComplete = repo.completeFaceChallenge(faceChallengeId)
-        assertTrue(failedComplete is com.example.auth.AuthOutcome.BackendError)
-        assertNull(storage.readStoredSessionUnexpiredCheck())
+        val rev = repo.revokeDevice("dev-1")
+        assertTrue(rev is com.example.core.network.AcmsDomainResult.Success)
+        assertEquals("dev-1", revokedDeviceId)
 
-        backendAuthorized = true
-        val passedComplete = repo.completeFaceChallenge(faceChallengeId)
-        assertTrue(passedComplete is com.example.auth.AuthOutcome.Success)
-        assertEquals("acc_after_face", (passedComplete as com.example.auth.AuthOutcome.Success).session.accessToken)
+        val s1 = repo.startPasswordRecovery("citizen_01", com.example.auth.RecoveryChannel.RUBIKA)
+        assertTrue(s1 is com.example.auth.RecoveryStartOutcome.ChallengeIssued)
+        val s2 = repo.verifyPasswordRecovery("rec-chal-1", "۱۲۳۴۵۶")
+        assertTrue(s2 is com.example.auth.RecoveryVerifyOutcome.Verified)
+        val s3 = repo.resetPasswordWithToken("rst-tok-1", "StrongPass!1", "StrongPass!1")
+        assertEquals(com.example.auth.RecoveryResetOutcome.Success, s3)
+        assertEquals("rst-tok-1", resetTokenSent)
+
+        val pvStart = repo.startPhoneVerification()
+        assertTrue(pvStart is com.example.core.network.AcmsDomainResult.Success)
+        val pvDone = repo.verifyPhone("pv-chal-1", "۶۵۴۳۲۱")
+        assertTrue(pvDone is com.example.core.network.AcmsDomainResult.Success)
+        assertEquals("654321", verifiedPhoneCode)
     }
 
     @Test
@@ -883,9 +945,16 @@ class ExampleUnitTest {
             },
         )
 
-        for (nonRefreshPath in listOf("auth/login", "auth/refresh", "auth/mfa/verify", "auth/face-complete", "auth/logout")) {
+        for (nonRefreshPath in listOf(
+            "mobile/auth/login",
+            "mobile/auth/refresh",
+            "mobile/auth/mfa/verify",
+            "mobile/auth/logout",
+            "auth/face/step",
+            "auth/password-recovery/verify",
+        )) {
             val resp = Response.Builder()
-                .request(Request.Builder().url("https://acms.example.invalid/api/mobile/$nonRefreshPath").build())
+                .request(Request.Builder().url("https://acms.example.invalid/api/$nonRefreshPath").build())
                 .protocol(Protocol.HTTP_1_1)
                 .code(401)
                 .message("Unauthorized")
@@ -930,7 +999,6 @@ class ExampleUnitTest {
             apiService = FakePhase5AuthApi(
                 onLogin = { throw IOException("tls socket closed on internal-vps.local") },
                 onVerifyMfa = { throw IOException("network timeout") },
-                onCompleteFace = { throw IOException("dns failure") },
                 onGetMe = { throw IOException("offline") },
             ),
             sessionStore = storage,
@@ -943,10 +1011,6 @@ class ExampleUnitTest {
         assertEquals(
             com.example.auth.AuthOutcome.NetworkUnavailable,
             repo.verifyMfa("challenge_mfa_123456789012345678901234567890", "123456"),
-        )
-        assertEquals(
-            com.example.auth.AuthOutcome.NetworkUnavailable,
-            repo.completeFaceChallenge("challenge_face_123456789012345678901234567890"),
         )
 
         storage.saveSession(
@@ -1049,11 +1113,64 @@ class ExampleUnitTest {
         try {
             val f1 = executor.submit<Request?> { authenticator.authenticate(null, resp401) }
             val f2 = executor.submit<Request?> { authenticator.authenticate(null, resp401) }
-            assertEquals("Bearer tok_1", f1.get()?.header("Authorization"))
+        assertEquals("Bearer tok_1", f1.get()?.header("Authorization"))
             assertEquals("Bearer tok_1", f2.get()?.header("Authorization"))
             assertEquals(1, authDelegateCalls)
         } finally {
             executor.shutdownNow()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun phase2_passwordRecoveryViewModel_validatesStrongPasswordAndCompletes3Steps() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val storage = InMemoryTestSessionStorage()
+            val repo = com.example.auth.AuthRepository(
+                apiService = FakePhase5AuthApi(
+                    onStartRecovery = {
+                        com.example.auth.PasswordRecoveryStartResponse(challengeId = "chal-vm-1")
+                    },
+                    onVerifyRecovery = {
+                        com.example.auth.PasswordRecoveryVerifyResponse(resetToken = "rst-vm-1", expiresInSeconds = 600L)
+                    },
+                    onResetRecovery = {
+                        com.example.auth.OkResponse(ok = true)
+                    },
+                ),
+                sessionStore = storage,
+            )
+
+            val vm = com.example.ui.login.LoginViewModel(repo, storage)
+            advanceUntilIdle()
+            vm.prepareForgotPassword()
+            vm.onForgotIdentifierChanged("citizen_01")
+            vm.onRecoveryChannelSelected(com.example.auth.RecoveryChannel.EMAIL)
+            vm.submitRecoveryStart()
+            advanceUntilIdle()
+            assertEquals(com.example.ui.login.PasswordRecoveryStep.VERIFY_CODE, vm.uiState.value.recovery.step)
+
+            vm.onRecoveryCodeChanged("123456")
+            vm.submitRecoveryCodeVerification()
+            advanceUntilIdle()
+            assertEquals(com.example.ui.login.PasswordRecoveryStep.RESET_PASSWORD, vm.uiState.value.recovery.step)
+
+            // Weak password fails locally
+            vm.onRecoveryNewPasswordChanged("weakpass12")
+            vm.onRecoveryConfirmPasswordChanged("weakpass12")
+            vm.submitRecoveryPasswordReset()
+            assertNotNull(vm.uiState.value.recovery.newPasswordError)
+
+            // Strong password succeeds
+            vm.onRecoveryNewPasswordChanged("StrongPass!1")
+            vm.onRecoveryConfirmPasswordChanged("StrongPass!1")
+            vm.submitRecoveryPasswordReset()
+            advanceUntilIdle()
+            assertEquals(com.example.ui.login.PasswordRecoveryStep.COMPLETED, vm.uiState.value.recovery.step)
+        } finally {
+            Dispatchers.resetMain()
         }
     }
 
@@ -1062,9 +1179,6 @@ class ExampleUnitTest {
             com.example.auth.MobileAuthResponse()
         },
         private val onVerifyMfa: suspend (com.example.auth.MfaVerifyRequest) -> com.example.auth.MobileAuthResponse = {
-            com.example.auth.MobileAuthResponse()
-        },
-        private val onCompleteFace: suspend (com.example.auth.FaceCompleteRequest) -> com.example.auth.MobileAuthResponse = {
             com.example.auth.MobileAuthResponse()
         },
         private val onRefresh: suspend (com.example.auth.RefreshTokenRequest) -> com.example.auth.RefreshTokenResponse = {
@@ -1088,20 +1202,46 @@ class ExampleUnitTest {
             )
         },
         private val onGetMeWithToken: suspend (String) -> com.example.auth.AuthMeResponse = { _ -> onGetMe() },
+        private val onListDevices: suspend () -> com.example.auth.MobileDevicesResponse = {
+            com.example.auth.MobileDevicesResponse()
+        },
+        private val onRevokeDevice: suspend (String) -> com.example.auth.DeviceRevokeResponse = {
+            com.example.auth.DeviceRevokeResponse(ok = true, revoked = true)
+        },
+        private val onStartRecovery: suspend (com.example.auth.PasswordRecoveryStartRequest) -> com.example.auth.PasswordRecoveryStartResponse = {
+            com.example.auth.PasswordRecoveryStartResponse(challengeId = "rec-1")
+        },
+        private val onVerifyRecovery: suspend (com.example.auth.PasswordRecoveryVerifyRequest) -> com.example.auth.PasswordRecoveryVerifyResponse = {
+            com.example.auth.PasswordRecoveryVerifyResponse(resetToken = "rst-1", expiresInSeconds = 600L)
+        },
+        private val onResetRecovery: suspend (com.example.auth.PasswordRecoveryResetRequest) -> com.example.auth.OkResponse = {
+            com.example.auth.OkResponse(ok = true)
+        },
+        private val onStartPhoneVerify: suspend () -> com.example.auth.PhoneVerificationStartResponse = {
+            com.example.auth.PhoneVerificationStartResponse(challengeId = "pv-1")
+        },
+        private val onVerifyPhone: suspend (com.example.auth.PhoneVerificationVerifyRequest) -> com.example.auth.OkResponse = {
+            com.example.auth.OkResponse(ok = true)
+        },
     ) : com.example.auth.AuthApiService {
         override suspend fun login(request: com.example.auth.MobileLoginRequest) = onLogin(request)
         override suspend fun verifyMfa(request: com.example.auth.MfaVerifyRequest) = onVerifyMfa(request)
-        override suspend fun completeFaceChallenge(request: com.example.auth.FaceCompleteRequest) =
-            onCompleteFace(request)
         override suspend fun refreshToken(request: com.example.auth.RefreshTokenRequest) = onRefresh(request)
         override suspend fun logout(request: com.example.auth.LogoutRequest) = onLogout(request)
-        override suspend fun logoutAll() = onLogoutAll()
+        override suspend fun logoutAll(body: Map<String, String>) = onLogoutAll()
         override suspend fun getMe() = onGetMe()
         override suspend fun getMeWithToken(bearerAuthorization: String) = onGetMeWithToken(bearerAuthorization)
-        override suspend fun forgotPassword(request: com.example.auth.ForgotPasswordRequest) =
-            com.example.auth.ApiStatusResponse("ok")
-        override suspend fun register(request: com.example.auth.RegisterRequest) =
-            com.example.auth.ApiStatusResponse("ok")
+        override suspend fun listDevices() = onListDevices()
+        override suspend fun revokeDevice(deviceId: String) = onRevokeDevice(deviceId)
+        override suspend fun startPasswordRecovery(request: com.example.auth.PasswordRecoveryStartRequest) =
+            onStartRecovery(request)
+        override suspend fun verifyPasswordRecovery(request: com.example.auth.PasswordRecoveryVerifyRequest) =
+            onVerifyRecovery(request)
+        override suspend fun resetPasswordRecovery(request: com.example.auth.PasswordRecoveryResetRequest) =
+            onResetRecovery(request)
+        override suspend fun startPhoneVerification(body: Map<String, String>) = onStartPhoneVerify()
+        override suspend fun verifyPhone(request: com.example.auth.PhoneVerificationVerifyRequest) =
+            onVerifyPhone(request)
     }
 
     private class InMemoryTestSessionStorage(
