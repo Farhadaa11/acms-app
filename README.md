@@ -2,11 +2,12 @@
 
 # اپلیکیشن شهروندی ACMS | ACMS Citizen
 
-**سامانه خدمات قونسلی شهروندان — امارت اسلامی افغانستان**  
-**Consular Services Mobile Portal — Islamic Emirate of Afghanistan**
+**سامانه جامع خدمات قونسلی شهروندان — امارت اسلامی افغانستان**  
+**Afghan Consular Management System (ACMS) Mobile Portal — Islamic Emirate of Afghanistan**
 
-[![Download APK](https://img.shields.io/badge/Download-APK%20(Android)-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
+[![Download APK](https://img.shields.io/badge/Download-ACMS--Citizen.apk-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
 [![View Assets](https://img.shields.io/badge/APK%20Folder-assets%2F-0D47A1?style=for-the-badge&logo=github&logoColor=white)](./assets/ACMS-Citizen.apk)
+[![Android CI](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml)
 
 **طراحی و توسعه / Developed by:** **مهندس فرهاد علیزهی (Eng. Farhad Alizahi)**
 
@@ -16,12 +17,19 @@
 
 ## 📥 دانلود مستقیم اپلیکیشن (Download APK)
 
-فایل نصبی اپلیکیشن به‌صورت مستقیم در پوشه `assets/` قرار دارد و با کلیک روی لینک زیر بلافاصله دانلود می‌شود:
+فایل نصبی به‌روزشده اپلیکیشن به‌صورت مستقیم در پوشه `assets/` قرار دارد و با کلیک روی لینک زیر بلافاصله از گیت‌هاب دانلود می‌شود:
 
 - **دانلود مستقیم فایل APK (Direct Download):**  
   👉 [ACMS-Citizen.apk](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
 - **مشاهده فایل در مخزن:**  
   👉 [assets/ACMS-Citizen.apk](./assets/ACMS-Citizen.apk)
+- **بیلدهای خودکار گیت‌هاب (GitHub Actions CI & Releases):**  
+  👉 [Android CI & Gated Release](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml)
+
+**اطلاعات فایل فعلی (`assets/ACMS-Citizen.apk`):**
+- **شناسه برنامه (`applicationId`):** `com.aistudio.applet.kyluqn`
+- **حداقل اندروید:** Android 7.0 (API 24) — **هدف:** Android 16 (API 36)
+- **SHA-256:** `8c7434a398c1b4201860159ec76a6410bee7f3e462cea82d671dc9fed74cac22`
 
 > **نحوه نصب روی اندروید:** پس از دانلود `ACMS-Citizen.apk`، فایل را باز کرده و در صورت درخواست سیستم، گزینه **Install from Unknown Sources** (نصب از منابع ناشناس) را تأیید کنید.
 
@@ -29,34 +37,37 @@
 
 ## 📱 معرفی برنامه (Overview)
 
-اپلیکیشن **ACMS Citizen** یک برنامه موبایل اندرویدی مدرن مبتنی بر **Jetpack Compose** و **Material Design 3** برای دسترسی امن شهروندان به خدمات قونسلی است. این برنامه با هویت بصری بومی و پشتیبانی کامل از سه زبان طراحی شده است.
+اپلیکیشن **ACMS Citizen** یک برنامه بومی اندروید مبتنی بر **Kotlin**، **Jetpack Compose** و **Material Design 3** است که برای اتصال امن شهروندان به سامانه متمرکز قونسلی ACMS (`/api`) طراحی شده است.
 
-### ✨ ویژگی‌ها و امکانات کلیدی (Features)
+### ✨ ویژگی‌ها و ماژول‌های پیاده‌سازی‌شده (Features)
 
-- **پشتیبانی از سه زبان (Multilingual & RTL/LTR):**
-  - **دری (Dari)** با چیدمان راست‌به‌چپ (RTL)
-  - **پښتو (Pashto)** با چیدمان راست‌به‌چپ (RTL)
-  - **English** با چیدمان چپ‌به‌راست (LTR)
-- **صفحات کامل کاربری (Screens):**
-  - **صفحه خوش‌آمدگویی (`AcmsWelcomeScreen`):** نمایش هویت بصری، تغییر سریع زبان و ورود به بخش ثبت‌نام یا ورود.
-  - **صفحه ورود و ثبت‌نام (`AcmsLoginScreen`):** ورود با ایمیل یا شماره تذکره/پاسپورت، ثبت‌نام کاربر جدید، نمایش/عدم نمایش رمز عبور و گزینه «مرا به خاطر بسپار».
-  - **بازیابی رمز عبور (`ForgotPasswordScreen`):** درخواست ارسال کد بازیابی رمز عبور.
-  - **پورتال شهروند (`PortalHomeScreen`):** نمایش وضعیت احراز هویت شده و خروج امن از حساب.
-- **امنیت و معماری (Security & Architecture):**
-  - ذخیره‌سازی امن نشست کاربری (`EncryptedSessionStore`)
-  - اعتبارسنجی دقیق ورودی‌ها (`InputValidator`)
-  - ارتباط شبکه با سرور احراز هویت از طریق `Retrofit`، `OkHttp` و `Moshi` (`AuthApiService` و `AuthRepository`)
-  - معماری **MVVM** همراه با `StateFlow` و ناوبری استاندارد Jetpack Navigation Compose
-  - پشتیبانی از نمایش تمام‌صفحه (**Edge-to-Edge**)
+- **پشتیبانی سه‌زبانه و راست‌به‌چپ/چپ‌به‌راست (Multilingual RTL/LTR):**
+  - **دری (`fa-AF`)** با چیدمان RTL
+  - **پښتو (`ps-AF`)** با چیدمان RTL
+  - **English (`en`)** با چیدمان LTR
+- **ورود، امنیت نشست و دستگاه‌ها (`auth/`, `ui/login/`):**
+  - ورود موبایلی با اعتبارسنجی MFA/OTP، تمدید خودکار توکن (Single-Flight Refresh)، بررسی وضعیت سرور (`/mobile/health`)، بازیابی سه‌مرحله‌ای رمز عبور، تأیید شماره موبایل و مدیریت/لغو نشست دستگاه‌های فعال.
+- **ثبت‌نام ۶ مرحله‌ای شهروند و دوربین (`registration/`, `ui/registration/`):**
+  - چالش‌های ۶ مرحله‌ای زنده با Camera2 (`CAMERA` runtime permission)، انتخابگر بدون مجوز `PickVisualMedia`، مدارک هویتی بر اساس تابعیت (`AFGHAN` / `NON_AFGHAN`) و تأیید کد ایمیل.
+- **حساب کاربری، مدارک هویتی، روبیکا و خانواده (`account/`, `ui/account/`):**
+  - ویرایش پروفایل با کنترل نسخه (`409` / `428`)، تغییر رمز عبور، آپلود و پیش‌نمایش امن مدارک (`<= 5 MiB` JPEG/PNG/PDF)، اتصال دستی پیام‌رسان روبیکا، نوع خانوار (`SOLO`/`FAMILY`) و مدیریت اعضا/مدارک خانواده.
+- **خدمات قونسلی، پرونده‌ها، پاسپورت و ابزارهای عمومی (`cases/`, `ui/cases/`):**
+  - کاتالوگ خدمات و رندر پویای `formSchema` (همراه با `requiredWhen`)، ثبت پرونده با `Idempotency-Key`، پیگیری پیشرفت و چک‌لیست مدارک پرونده، جریان اختصاصی پیش‌نویس/ارسال پاسپورت، تعرفه‌ها، نرخ ارز، رهگیری عمومی، استعلام سند امضاشده و ثبت شکایت.
+- **فرم رسمی، بوم امضای دیجیتال، PDF، فاکتور و پرداخت (`billing/`, `ui/billing/`):**
+  - تأیید عکس فرم رسمی (با برش اختیاری ۴:۵)، ویرایشگر جدول‌ها، بوم امضای `400×160` (`SignatureCanvas`) و کنترل وضعیت `STALE`، تولید و دانلود PDF رسمی، صدور/بازخوانی فاکتور (`IRT`/`IRR`)، پرداخت دستی با ارسال رسید بانکی و انتقال امن HTTPS به درگاه پرداخت.
+- **نوبت‌گیری، صندوق پیام، حواله و چالش‌های بیومتریک (`portal/`, `ui/portal/`):**
+  - اطلاعیه‌ها و خلاصه داشبورد، رزرو/جابه‌جایی/لغو نوبت قونسلی (حداکثر ۳ نوبت فعال، قانون ۴ ساعت و برگه نوبت)، صندوق پیام با ترتیب سرور، ماشین‌حساب و ثبت حواله، و جداسازی کامل جریان `/requests/verification/*` از `/v1/biometric/challenges/*`.
+- **امنیت و حریم خصوصی (`core/`, `AndroidManifest.xml`):**
+  - ذخیره‌سازی سخت‌افزاری توکن‌ها با **Android Keystore (`AES-256-GCM`)**، مسدودسازی ترافیک غیرامن (`usesCleartextTraffic="false"` و `allowBackup="false"`)، ارسال توکن `Bearer` محدود به مبدا و استفاده از `PickVisualMedia` / SAF بدون مجوزهای گسترده حافظه.
 
 ---
 
 ## 🛠 مشخصات فنی (Tech Stack)
 
 - **زبان برنامه‌نویسی:** Kotlin
-- **رابط کاربری:** Jetpack Compose + Material 3
-- **معماری:** MVVM (`ViewModel`, `StateFlow`)
-- **شبکه و سریالایزیشن:** Retrofit 2, OkHttp, Moshi
+- **رابط کاربری:** Jetpack Compose + Material 3 (Edge-to-Edge)
+- **معماری:** MVVM (`ViewModel`, `StateFlow`, Constructor Injection via `AcmsAppContainer`) + Jetpack Navigation Compose
+- **شبکه و سریالایزیشن:** Retrofit 2, OkHttp 4, Moshi Codegen (KSP)
 - **حداقل نسخه اندروید:** Android 7.0 (API 24)
 - **نسخه هدف (Target SDK):** Android 16 (API 36)
 
@@ -67,11 +78,11 @@
 ```bash
 git clone https://github.com/Farhadaa11/acms-app.git
 cd acms-app
-./gradlew assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-فایل خروجی APK در مسیر زیر ساخته می‌شود:
-`app/build/outputs/apk/debug/app-debug.apk`
+فایل خروجی APK در مسیر زیر ساخته می‌شود:  
+`app/build/outputs/apk/debug/app-debug.apk` (و نسخه منتشرشده در `assets/ACMS-Citizen.apk`)
 
 ---
 
