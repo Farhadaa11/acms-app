@@ -1,5 +1,7 @@
 package com.example.ui.portal
 
+import com.example.localization.statusText
+import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -170,7 +172,7 @@ fun BiometricChallengesScreen(
                         Text(pStrings.startServiceVerifyButton)
                     }
                     if (!sf.sessionId.isNullOrBlank()) {
-                        Text("sessionId: ${sf.sessionId} (expires: ${sf.expiresAt.orEmpty()})", style = MaterialTheme.typography.bodySmall)
+                        Text("${FormText.session.text()}: ${sf.sessionId} (${FormText.expires.text()}: ${sf.expiresAt.orEmpty()})", style = MaterialTheme.typography.bodySmall)
                         Text(pStrings.challengeReplacementNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -187,10 +189,10 @@ fun BiometricChallengesScreen(
                             }
                         }
                         sf.activeFaceCheckId?.let { cid ->
-                            Text("FACE checkId: $cid | ${sf.activeFacePrompt.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                            Text("${FormText.face.text()}: $cid | ${sf.activeFacePrompt.orEmpty()}", style = MaterialTheme.typography.bodySmall)
                         }
                         sf.activeVoiceCheckId?.let { cid ->
-                            Text("VOICE checkId: $cid | ${sf.activeVoicePrompt.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                            Text("${FormText.voice.text()}: $cid | ${sf.activeVoicePrompt.orEmpty()}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
@@ -202,7 +204,7 @@ fun BiometricChallengesScreen(
                     OutlinedTextField(
                         value = v1.requestIdInput,
                         onValueChange = { onV1InputsChanged(it, null) },
-                        label = { Text("requestId (required for purpose=request)") },
+                        label = { Text(FormText.request.text()) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("v1_request_id_input"),
                     )
@@ -228,8 +230,8 @@ fun BiometricChallengesScreen(
                     }
 
                     if (!v1.biometricId.isNullOrBlank()) {
-                        Text("biometricId: ${v1.biometricId} | phrase: ${v1.phrase.orEmpty()}", style = MaterialTheme.typography.bodySmall)
-                        Text("status: ${v1.status.orEmpty()} (${v1.statusChecksCount}/5)", fontWeight = FontWeight.SemiBold)
+                        Text("${FormText.biometric.text()}: ${v1.biometricId} | ${FormText.phrase.text()}: ${v1.phrase.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                        Text("${FormText.status.text()}: ${statusText(v1.status)} (${v1.statusChecksCount}/5)", fontWeight = FontWeight.SemiBold)
                         if (v1.status.equals("pending_provider", true)) {
                             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                                 Text(pStrings.v1PendingProviderNotice, modifier = Modifier.fillMaxWidth().padding(10.dp))

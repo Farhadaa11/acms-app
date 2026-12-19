@@ -1,5 +1,7 @@
 package com.example.cases
 
+import com.example.localization.FormText
+import com.example.localization.RequestLocale
 import com.example.account.BinaryDownloadPayload
 import com.example.account.BinaryUploadGuard
 import com.example.auth.InputValidator
@@ -38,7 +40,7 @@ class CasesRepository(
         idempotencyKey: String,
     ): CreateCaseOutcome {
         if (serviceId.isBlank() || !InputValidator.isValidIdempotencyKey(idempotencyKey)) {
-            return CreateCaseOutcome.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid serviceId or Idempotency-Key"))
+            return CreateCaseOutcome.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.service.inLanguage(RequestLocale.current)))
         }
         val cleanForm = FormSchemaParser.sanitizeFormDataForRequest(rawFormData)
         return try {
@@ -136,7 +138,7 @@ class CasesRepository(
     ): AcmsDomainResult<CaseDocumentUploadResponse> {
         val mime = BinaryUploadGuard.detectDocumentMime(fileBytes)
         if (mime == null || !BinaryUploadGuard.isWithinSizeLimit(fileBytes)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = "Invalid file or > 5 MiB"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = FormText.file.inLanguage(RequestLocale.current)))
         }
         val cleanName = fileName.ifBlank {
             if (mime == "application/pdf") "case_doc.pdf" else "case_doc.jpg"

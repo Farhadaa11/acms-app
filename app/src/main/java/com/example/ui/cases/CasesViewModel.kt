@@ -97,7 +97,10 @@ class CasesViewModel(
     val uiState: StateFlow<CasesUiState> = _uiState.asStateFlow()
 
     fun setLanguage(language: AcmsLanguage) {
+        val previous = _uiState.value
+        if (previous.language == language) return
         _uiState.update { it.copy(language = language) }
+        if (previous.services.isNotEmpty() || previous.isLoading) loadServices()
     }
 
     fun setAuthenticated(authenticated: Boolean) {
@@ -117,10 +120,12 @@ class CasesViewModel(
     }
 
     fun loadServices() {
+        val requestedLanguage = _uiState.value.language
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, localErrorKey = null) }
             when (val res = repository.loadServices(_uiState.value.isAuthenticated)) {
                 is AcmsDomainResult.Success -> {
+                    if (requestedLanguage != _uiState.value.language) return@launch
                     val list = res.data
                     val first = _uiState.value.selectedService?.let { prev -> list.firstOrNull { it.id == prev.id } } ?: list.firstOrNull()
                     _uiState.update {

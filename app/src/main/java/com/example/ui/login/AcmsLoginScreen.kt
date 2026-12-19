@@ -1,5 +1,7 @@
 package com.example.ui.login
 
+import com.example.guideTarget
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -165,6 +167,7 @@ fun AcmsLoginScreen(
                     }
 
                     LanguageSelectorPill(
+                        modifier = Modifier.guideTarget("language"),
                         selectedLanguage = uiState.language,
                         selectorContentDescription = strings.languageSelectorCd,
                         onLanguageSelected = onLanguageSelected,
@@ -463,6 +466,7 @@ private fun AcmsAuthCard(
                         AuthTab.LOGIN -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 IdentifierField(
+                                    modifier = Modifier.guideTarget("credentials"),
                                     value = uiState.identifier,
                                     onValueChange = onIdentifierChanged,
                                     strings = strings,
@@ -565,7 +569,7 @@ private fun AcmsAuthCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
-                                    .testTag("login_submit_button"),
+                                    .guideTarget("login").testTag("login_submit_button"),
                             ) {
                                 if (uiState.isSubmitting) {
                                     CircularProgressIndicator(

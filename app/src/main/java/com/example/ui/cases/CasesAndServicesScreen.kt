@@ -1,5 +1,6 @@
 package com.example.ui.cases
 
+import com.example.localization.statusText
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -446,7 +447,7 @@ private fun MyCasesTabContent(
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${app.trackingCode} — ${app.serviceName ?: app.serviceCode.orEmpty()}", fontWeight = FontWeight.Bold)
-                Text("${app.status} | ${app.paymentStatus.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                Text("${statusText(app.status)} | ${statusText(app.paymentStatus)}", style = MaterialTheme.typography.bodySmall)
                 nextActionLabel(app.nextAction, cStrings)?.let { hint ->
                     Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
@@ -529,7 +530,7 @@ private fun MyCasesTabContent(
                 docsRes.checklist.forEach { item ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("${item.label ?: item.category} (${item.status.orEmpty()})", style = MaterialTheme.typography.bodyMedium)
+                            Text("${item.label ?: item.category} (${statusText(item.status)})", style = MaterialTheme.typography.bodyMedium)
                             item.reviewNote?.takeIf { it.isNotBlank() }?.let { note ->
                                 Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
@@ -545,7 +546,7 @@ private fun MyCasesTabContent(
                 }.forEach { latest ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("${latest.category} v${latest.version} — ${latest.status}", fontWeight = FontWeight.SemiBold)
+                            Text("${latest.category} v${latest.version} — ${statusText(latest.status)}", fontWeight = FontWeight.SemiBold)
                             latest.reviewNote?.takeIf { it.isNotBlank() }?.let { note ->
                                 Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }

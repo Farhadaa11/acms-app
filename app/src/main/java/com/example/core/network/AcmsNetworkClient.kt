@@ -57,6 +57,7 @@ class AcmsAuthHeaderInterceptor(
 
         val builder = original.newBuilder()
             .removeHeader(HEADER_INTERNAL_NO_AUTH)
+            .header("Accept-Language", com.example.localization.RequestLocale.current.code)
             .header("Cache-Control", "no-store")
 
         if (original.header("Accept") == null) {

@@ -1,5 +1,7 @@
 package com.example.billing
 
+import com.example.localization.FormText
+import com.example.localization.RequestLocale
 import com.example.account.BinaryDownloadPayload
 import com.example.account.BinaryUploadGuard
 import com.example.auth.InputValidator
@@ -116,10 +118,10 @@ class OfficialAndBillingRepository(
         crop: NormalizedCropRect? = null,
     ): AcmsDomainResult<OfficialActionResponse> {
         if (!confirm || documentId.isBlank()) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Explicit confirmation required"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.confirm.inLanguage(RequestLocale.current)))
         }
         if (crop != null && !OfficialFormConstraints.isValidCropRect(crop)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid crop bounds"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.crop.inLanguage(RequestLocale.current)))
         }
         return execute {
             apiService.postOfficialPhoto(
@@ -138,7 +140,7 @@ class OfficialAndBillingRepository(
         rowsByTable: Map<String, List<Map<String, String>>>,
     ): AcmsDomainResult<OfficialActionResponse> {
         if (!OfficialFormConstraints.validateTableRows(rowsByTable)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Table exceeds row or character limit"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.table.inLanguage(RequestLocale.current)))
         }
         val trimmed = rowsByTable.mapValues { (_, list) ->
             list.map { row -> row.mapValues { (_, v) -> v.trim() } }
@@ -161,10 +163,10 @@ class OfficialAndBillingRepository(
         confirm: Boolean,
     ): AcmsDomainResult<OfficialActionResponse> {
         if (!confirm) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Explicit signature confirmation required"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.signatureConfirm.inLanguage(RequestLocale.current)))
         }
         val scaled = OfficialFormConstraints.normalizeAndValidateStrokes(rawStrokes, canvasWidth, canvasHeight)
-            ?: return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid signature strokes"))
+            ?: return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.signature.inLanguage(RequestLocale.current)))
         return execute {
             apiService.postOfficialSign(
                 OfficialSignActionRequest(
@@ -190,7 +192,7 @@ class OfficialAndBillingRepository(
 
     suspend fun createOrReuseInvoice(trackingCode: String, copies: Int?): AcmsDomainResult<InvoiceDto> {
         if (copies != null && copies !in 0..100) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "copies must be 0..100"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.copies.inLanguage(RequestLocale.current)))
         }
         return execute { apiService.createOrReuseInvoice(CreateInvoiceRequest(trackingCode.trim(), copies)) }
     }
@@ -212,17 +214,17 @@ class OfficialAndBillingRepository(
     ): AcmsDomainResult<ManualPaySubmitResponse> {
         val cleanRef = InputValidator.normalizeDigits(receiptRef.trim())
         if (!InputValidator.validateReceiptReference(cleanRef)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid receiptRef"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.receiptRef.inLanguage(RequestLocale.current)))
         }
         if (!OfficialFormConstraints.isValidIsoDateTimeWithTimezone(paidAtIsoWithTz)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid paidAt ISO-8601 timezone timestamp"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.date.inLanguage(RequestLocale.current)))
         }
         if (bankName.isBlank()) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "bankName required"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.bank.inLanguage(RequestLocale.current)))
         }
         val mime = BinaryUploadGuard.detectDocumentMime(receiptBytes)
         if (mime == null || !BinaryUploadGuard.isWithinSizeLimit(receiptBytes)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = "Invalid receipt file or > 5 MiB"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = FormText.file.inLanguage(RequestLocale.current)))
         }
         val cleanFile = fileName.ifBlank { if (mime == "application/pdf") "receipt.pdf" else "receipt.jpg" }
         return execute {

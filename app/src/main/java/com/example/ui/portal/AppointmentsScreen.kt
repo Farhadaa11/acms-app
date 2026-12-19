@@ -1,5 +1,7 @@
 package com.example.ui.portal
 
+import com.example.localization.statusText
+import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +135,7 @@ fun AppointmentsScreen(
                     onClick = onRefresh,
                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("appointments_refresh_btn"),
                 ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Outlined.Refresh, contentDescription = FormText.refresh.text(), tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -246,7 +248,7 @@ fun AppointmentsScreen(
                         Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("${slot.startsAt} → ${slot.endsAt}", fontWeight = FontWeight.SemiBold)
-                                Text("Remaining: ${slot.remaining}", style = MaterialTheme.typography.bodySmall)
+                                Text("${FormText.remaining.text()}: ${slot.remaining}", style = MaterialTheme.typography.bodySmall)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
                                         onClick = { onBookSlot(slot.id) },
@@ -270,7 +272,7 @@ fun AppointmentsScreen(
                     uiState.appointments.forEach { appt ->
                         Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${appt.reference} — ${appt.status}", fontWeight = FontWeight.Bold)
+                                Text("${appt.reference} — ${statusText(appt.status)}", fontWeight = FontWeight.Bold)
                                 Text("${appt.startsAt} → ${appt.endsAt}", style = MaterialTheme.typography.bodySmall)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     TextButton(onClick = { onViewSlip(appt.id) }, modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) {

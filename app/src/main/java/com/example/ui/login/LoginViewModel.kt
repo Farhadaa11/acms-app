@@ -142,6 +142,7 @@ class LoginViewModel(
     init {
         viewModelScope.launch {
             val prefs = sessionStorage.preferencesFlow.first()
+            com.example.localization.RequestLocale.current = prefs.language
             val restoredSession = authRepository.restoreValidSession()
             _uiState.update { current ->
                 current.copy(
@@ -191,6 +192,7 @@ class LoginViewModel(
     }
 
     fun selectLanguage(language: AcmsLanguage) {
+        com.example.localization.RequestLocale.current = language
         _uiState.update { it.copy(language = language) }
         viewModelScope.launch {
             sessionStorage.saveLanguage(language)

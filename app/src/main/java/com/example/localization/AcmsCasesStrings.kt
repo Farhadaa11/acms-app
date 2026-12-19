@@ -73,6 +73,9 @@ data class AcmsCasesStrings(
 
 object AcmsCasesStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsCasesStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            screenTitle = "خدمات کنسولی، پرونده‌ها و گذرنامه", openPortalCasesButton = "پرونده‌ها، خدمات کنسولی و گذرنامه"
+        )
         AcmsLanguage.DARI -> AcmsCasesStrings(
             screenTitle = "خدمات قونسلی، پرونده‌ها و پاسپورت",
             openPortalCasesButton = "پرونده‌ها، خدمات قونسلی و پاسپورت",

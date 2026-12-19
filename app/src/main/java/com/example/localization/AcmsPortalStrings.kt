@@ -57,6 +57,9 @@ data class AcmsPortalStrings(
 
 object AcmsPortalStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsPortalStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            openAppointmentsButton = "رزرو نوبت کنسولی", openMessagesTransfersButton = "پیام‌ها و حواله‌ها", openBiometricsButton = "احراز هویت زیستی"
+        )
         AcmsLanguage.DARI -> AcmsPortalStrings(
             openAppointmentsButton = "نوبت‌گیری کنسولی",
             openMessagesTransfersButton = "صندوق پیام و حواله",

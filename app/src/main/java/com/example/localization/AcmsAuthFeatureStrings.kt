@@ -48,6 +48,9 @@ data class AcmsPhase2Strings(
 
 object AcmsPhase2StringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsPhase2Strings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            recoveryChannelLabel = "نحوه دریافت کد بازیابی"
+        )
         AcmsLanguage.DARI -> AcmsPhase2Strings(
             recoveryChannelLabel = "روش دریافت کد بازیابی",
             channelEmail = "ایمیل",

@@ -31,13 +31,13 @@ data class ConsularFieldSpec(
     val fieldType: ConsularFieldType = ConsularFieldType.TEXT,
 ) {
     fun localizedLabel(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> labelDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> labelDari
         AcmsLanguage.PASHTO -> labelPashto
         AcmsLanguage.ENGLISH -> labelEnglish
     }
 
     fun localizedHint(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> hintDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> hintDari
         AcmsLanguage.PASHTO -> hintPashto
         AcmsLanguage.ENGLISH -> hintEnglish
     }
@@ -61,25 +61,25 @@ data class ConsularServiceSpec(
     val extraFields: List<ConsularFieldSpec>,
 ) {
     fun localizedTitle(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> titleDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> titleDari
         AcmsLanguage.PASHTO -> titlePashto
         AcmsLanguage.ENGLISH -> titleEnglish
     }
 
     fun localizedSummary(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> summaryDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> summaryDari
         AcmsLanguage.PASHTO -> summaryPashto
         AcmsLanguage.ENGLISH -> summaryEnglish
     }
 
     fun localizedAttendanceNote(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> attendanceNoteDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> attendanceNoteDari
         AcmsLanguage.PASHTO -> attendanceNotePashto
         AcmsLanguage.ENGLISH -> attendanceNoteEnglish
     }
 
     fun localizedRequirements(language: AcmsLanguage): List<String> = when (language) {
-        AcmsLanguage.DARI -> requirementsDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> requirementsDari
         AcmsLanguage.PASHTO -> requirementsPashto
         AcmsLanguage.ENGLISH -> requirementsEnglish
     }

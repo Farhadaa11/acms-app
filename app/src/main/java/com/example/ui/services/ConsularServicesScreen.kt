@@ -884,7 +884,7 @@ private data class ConsularScreenLabels(
 ) {
     companion object {
         fun forLanguage(language: AcmsLanguage): ConsularScreenLabels = when (language) {
-            AcmsLanguage.DARI -> ConsularScreenLabels(
+            AcmsLanguage.IRAN, AcmsLanguage.DARI -> ConsularScreenLabels(
                 screenTitle = "خدمات کنسولی سفارت",
                 requiredDocumentsHeader = "مدارک و چیزهایی که سفارت می‌خواهد:",
                 requiredInfoHeader = "اطلاعات و فیلدهای مورد نیاز:",

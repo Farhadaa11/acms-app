@@ -1,5 +1,8 @@
 package com.example.ui.login
 
+import com.example.localization.FormText
+import com.example.guideTarget
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -162,6 +165,7 @@ fun AcmsWelcomeScreen(
                     }
 
                     LanguageSelectorPill(
+                        modifier = Modifier.guideTarget("language"),
                         selectedLanguage = selectedLanguage,
                         selectorContentDescription = strings.languageSelectorCd,
                         onLanguageSelected = onLanguageSelected,
@@ -193,11 +197,7 @@ fun AcmsWelcomeScreen(
                                 onLanguageSelected = onLanguageSelected,
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            val webPortalLabel = when (selectedLanguage) {
-                                AcmsLanguage.DARI -> "پورتال وب آزمایشی (WebView)"
-                                AcmsLanguage.PASHTO -> "ازمایښتي وېب پورټال (WebView)"
-                                AcmsLanguage.ENGLISH -> "Web Portal (Test WebView)"
-                            }
+                            val webPortalLabel = FormText.webPortal.inLanguage(selectedLanguage)
                             WelcomeActionCard(
                                 loginLabel = strings.tabLogin,
                                 registerLabel = strings.tabRegister,
@@ -227,11 +227,7 @@ fun AcmsWelcomeScreen(
 
                     Spacer(modifier = Modifier.height(if (isCompactHeight) 12.dp else 16.dp))
 
-                    val webPortalLabel = when (selectedLanguage) {
-                        AcmsLanguage.DARI -> "پورتال وب آزمایشی (WebView)"
-                        AcmsLanguage.PASHTO -> "ازمایښتي وېب پورټال (WebView)"
-                        AcmsLanguage.ENGLISH -> "Web Portal (Test WebView)"
-                    }
+                    val webPortalLabel = FormText.webPortal.inLanguage(selectedLanguage)
                     WelcomeActionCard(
                         loginLabel = strings.tabLogin,
                         registerLabel = strings.tabRegister,
@@ -333,7 +329,7 @@ private fun WelcomeActionCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .testTag("welcome_login_button"),
+                        .guideTarget("enter").testTag("welcome_login_button"),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Login,
@@ -382,7 +378,7 @@ private fun WelcomeActionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .testTag("welcome_services_button"),
+                    .guideTarget("services").testTag("welcome_services_button"),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.FactCheck,

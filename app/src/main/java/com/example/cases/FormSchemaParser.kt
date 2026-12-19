@@ -95,7 +95,7 @@ object FormSchemaParser {
             val type = DynamicFieldType.fromRaw(map["type"]?.toString())
             val required = (map["required"] as? Boolean) == true
             val placeholder = map["placeholder"]?.toString()?.takeIf { it.isNotBlank() }
-            val options = parseOptions(map["options"])
+            val options = parseOptions(map["options"], map["optionLabels"] as? Map<*, *>)
             val requiredWhen = parseRequiredWhen(map["requiredWhen"])
             val subFields = parseFieldList((map["fields"] as? List<*>) ?: emptyList<Any?>())
             result.add(
@@ -114,11 +114,11 @@ object FormSchemaParser {
         return result
     }
 
-    private fun parseOptions(raw: Any?): List<DynamicFieldOption> {
+    private fun parseOptions(raw: Any?, labels: Map<*, *>?): List<DynamicFieldOption> {
         val list = raw as? List<*> ?: return emptyList()
         return list.mapNotNull { entry ->
             when (entry) {
-                is String -> entry.trim().takeIf { it.isNotEmpty() }?.let { DynamicFieldOption(it, it) }
+                is String -> entry.trim().takeIf { it.isNotEmpty() }?.let { DynamicFieldOption(it, labels?.get(it) as? String ?: it) }
                 is Map<*, *> -> {
                     val value = entry["value"]?.toString()?.trim()
                         ?: entry["id"]?.toString()?.trim()

@@ -20,3 +20,7 @@ debug.keystore
 *.keystore
 /backups/
 .android-preview/
+
+**/build/
+*.apk
+*.aab

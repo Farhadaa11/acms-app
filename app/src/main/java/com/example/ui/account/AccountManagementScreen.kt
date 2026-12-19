@@ -1,5 +1,6 @@
 package com.example.ui.account
 
+import com.example.localization.statusText
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -313,7 +314,7 @@ fun AccountManagementScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("${doc.documentType} (${doc.side.orEmpty()})", fontWeight = FontWeight.SemiBold)
-                                            Text(doc.status.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                                            Text(statusText(doc.status), style = MaterialTheme.typography.bodySmall)
                                         }
                                         Row {
                                             TextButton(onClick = { onPreviewIdentityDoc(doc.id) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {

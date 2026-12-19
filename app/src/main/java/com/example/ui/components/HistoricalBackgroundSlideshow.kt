@@ -66,7 +66,7 @@ data class HistoricalPhotoMetadata(
     val license: String,
 ) {
     fun localizedTitle(language: AcmsLanguage): String = when (language) {
-        AcmsLanguage.DARI -> titleDari
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> titleDari
         AcmsLanguage.PASHTO -> titlePashto
         AcmsLanguage.ENGLISH -> titleEnglish
     }

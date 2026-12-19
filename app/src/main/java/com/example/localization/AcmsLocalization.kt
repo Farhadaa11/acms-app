@@ -9,6 +9,7 @@ enum class AcmsLanguage(
     val shortLabel: String,
     val isRtl: Boolean,
 ) {
+    IRAN("fa-IR", "فارسی ایران", "فارسی", true),
     DARI(
         code = "fa-AF",
         displayLabel = "دری",
@@ -138,6 +139,9 @@ object AcmsStringCatalog {
     const val QURAN_VERSE_ARABIC_EXACT = "﴿ إِنَّ اللَّهَ يَأْمُرُكُمْ أَنْ تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا ﴾"
 
     fun forLanguage(language: AcmsLanguage): AcmsStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            systemSubtitle = "سامانه مدیریت خدمات کنسولی", identifierLabel = "شماره همراه یا ایمیل", tabRegister = "ثبت‌نام", identifierPlaceholder = "شماره همراه یا ایمیل", registerPromptBody = "برای درخواست گذرنامه، مدارک هویتی و خدمات کنسولی حساب بسازید."
+        )
         AcmsLanguage.DARI -> AcmsStrings(
             officialEmirateTitle = OFFICIAL_EMIRATE_EXACT,
             systemAcronym = "ACMS",

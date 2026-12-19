@@ -1,5 +1,7 @@
 package com.example.ui.cases
 
+import com.example.localization.statusText
+import com.example.localization.FormText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -168,7 +170,7 @@ fun PassportWorkflowPanel(
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(strings.passportFamilyMemberNotice, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(famName, { famName = it }, label = { Text(regStrings.fullNameLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(famRel, { famRel = it }, label = { Text("Relationship") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(famRel, { famRel = it }, label = { Text(FormText.relationship.text()) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(famDoc, { famDoc = it }, label = { Text(regStrings.docNumberLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = {
@@ -214,7 +216,7 @@ fun PassportWorkflowPanel(
         uiState.passportResult?.let { res ->
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("ID: ${res.id} | ${res.trackingCode.orEmpty()} | ${res.status.orEmpty()}", fontWeight = FontWeight.SemiBold)
+                    Text("${FormText.identifier.text()}: ${res.id} | ${res.trackingCode.orEmpty()} | ${statusText(res.status)}", fontWeight = FontWeight.SemiBold)
                     if (res.missingDocuments.isNotEmpty()) {
                         Text("${strings.missingDocsLabel} ${res.missingDocuments.joinToString(", ")}", color = MaterialTheme.colorScheme.error)
                     }
@@ -279,7 +281,7 @@ fun PublicToolsPanel(
         uiState.publicTrackResult?.let { tr ->
             Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${tr.status} | ${tr.paymentStatus.orEmpty()}", fontWeight = FontWeight.SemiBold)
+                    Text("${statusText(tr.status)} | ${statusText(tr.paymentStatus)}", fontWeight = FontWeight.SemiBold)
                     tr.events.forEach { ev -> Text("• ${ev.message ?: ev.type.orEmpty()}", style = MaterialTheme.typography.bodySmall) }
                 }
             }

@@ -100,6 +100,9 @@ data class AcmsRegistrationStrings(
 
 object AcmsRegistrationStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsRegistrationStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            screenTitle = "ثبت‌نام شهروند", stageChallengeTitle = "مرحله ۱: شروع احراز هویت زیستی"
+        )
         AcmsLanguage.DARI -> AcmsRegistrationStrings(
             screenTitle = "ثبت‌نام شهروند جدید",
             backButtonCd = "بازگشت",

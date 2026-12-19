@@ -1,5 +1,7 @@
 package com.example.portal
 
+import com.example.localization.FormText
+import com.example.localization.RequestLocale
 import com.example.account.AccountApiService
 import com.example.account.AccountDashboardResponse
 import com.example.account.BinaryDownloadPayload
@@ -109,7 +111,7 @@ class PortalFeaturesRepository(
 
     suspend fun getSlots(consulateId: String, serviceId: String, days: Int): AcmsDomainResult<List<AppointmentSlotDto>> {
         if (consulateId.isBlank() || serviceId.isBlank() || !PortalBusinessRules.isSlotSearchDaysValid(days)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid slot query (days 1..31)"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.days.inLanguage(RequestLocale.current)))
         }
         return execute { portalApi.getAppointmentSlots(consulateId, serviceId, days) }
     }
@@ -153,7 +155,7 @@ class PortalFeaturesRepository(
 
     suspend fun startServiceVerificationSession(serviceId: String, consent: Boolean): AcmsDomainResult<ServiceVerifySessionResponse> {
         if (!consent || serviceId.isBlank()) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Explicit consent and serviceId required"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.serviceConsent.inLanguage(RequestLocale.current)))
         }
         return execute { portalApi.startServiceVerificationSession(ServiceVerifySessionRequest(serviceId, consent = true)) }
     }
@@ -167,10 +169,10 @@ class PortalFeaturesRepository(
         requestId: String?,
     ): AcmsDomainResult<CreateV1BiometricResponse> {
         if (!consent) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Explicit consent required"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.consent.inLanguage(RequestLocale.current)))
         }
         if (purpose.equals("request", ignoreCase = true) && requestId.isNullOrBlank()) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "requestId required when purpose=request"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.requestRequired.inLanguage(RequestLocale.current)))
         }
         return execute {
             portalApi.createV1BiometricChallenge(
@@ -185,7 +187,7 @@ class PortalFeaturesRepository(
 
     suspend fun uploadV1Face(biometricId: String, bytes: ByteArray, fileName: String = "face.jpg"): AcmsDomainResult<V1BiometricStatusResponse> {
         if (!PortalBusinessRules.isValidV1FaceUpload(bytes)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = "Face image must be JPEG/PNG <= 5,000,000 bytes"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = FormText.image.inLanguage(RequestLocale.current)))
         }
         val mime = RegistrationPhotoValidator.detectImageMime(bytes) ?: "image/jpeg"
         val part = MultipartBody.Part.createFormData("face", fileName.ifBlank { "face.jpg" }, bytes.toRequestBody(mime.toMediaType()))
@@ -194,7 +196,7 @@ class PortalFeaturesRepository(
 
     suspend fun uploadV1Phrase(biometricId: String, bytes: ByteArray, fileName: String = "phrase.m4a"): AcmsDomainResult<V1BiometricStatusResponse> {
         if (!PortalBusinessRules.isValidV1PhraseUpload(bytes)) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = "Phrase audio must be valid audio <= 2,000,000 bytes"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 415, message = FormText.audio.inLanguage(RequestLocale.current)))
         }
         val part = MultipartBody.Part.createFormData("phrase", fileName.ifBlank { "phrase.m4a" }, bytes.toRequestBody("audio/mp4".toMediaType()))
         return execute { portalApi.uploadV1Phrase(biometricId, part) }
@@ -205,7 +207,7 @@ class PortalFeaturesRepository(
 
     suspend fun calculateTransferQuote(fromCur: String, toCur: String, amount: Double): AcmsDomainResult<TransferQuoteResponse> {
         if (amount <= 0.0) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Amount must be > 0"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.amount.inLanguage(RequestLocale.current)))
         }
         return execute { portalApi.calculateTransferQuote(fromCur.trim().uppercase(), toCur.trim().uppercase(), amount) }
     }
@@ -217,7 +219,7 @@ class PortalFeaturesRepository(
             request.source.isBlank() ||
             request.purpose.isBlank()
         ) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Invalid transfer parameters"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.transfer.inLanguage(RequestLocale.current)))
         }
         return execute { portalApi.submitTransfer(request) }
     }

@@ -1,5 +1,7 @@
 package com.example.account
 
+import com.example.localization.FormText
+import com.example.localization.RequestLocale
 import com.example.auth.InputValidator
 import com.example.core.network.AcmsDomainResult
 import com.example.core.network.AcmsErrorParser
@@ -134,7 +136,7 @@ class AccountRepository(
         val mime = BinaryUploadGuard.detectDocumentMime(fileBytes)
         if (mime == null || !BinaryUploadGuard.isWithinSizeLimit(fileBytes)) {
             return AcmsDomainResult.ApiError(
-                ApiErrorEnvelope(httpStatus = 415, message = "Invalid file type or size > 5 MiB"),
+                ApiErrorEnvelope(httpStatus = 415, message = FormText.file.inLanguage(RequestLocale.current)),
             )
         }
         val cleanName = fileName.ifBlank {
@@ -196,7 +198,7 @@ class AccountRepository(
         val mime = BinaryUploadGuard.detectDocumentMime(fileBytes)
         if (mime == null || !BinaryUploadGuard.isWithinSizeLimit(fileBytes)) {
             return AcmsDomainResult.ApiError(
-                ApiErrorEnvelope(httpStatus = 415, message = "Invalid file type or size > 5 MiB"),
+                ApiErrorEnvelope(httpStatus = 415, message = FormText.file.inLanguage(RequestLocale.current)),
             )
         }
         val cleanName = fileName.ifBlank {
@@ -227,7 +229,7 @@ class AccountRepository(
         photoFeeConsent: Boolean,
     ): AcmsDomainResult<FamilyPhotoUploadResponse> {
         if (!consent || !photoFeeConsent || descriptor.size != 128) {
-            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = "Missing consent or valid descriptor"))
+            return AcmsDomainResult.ApiError(ApiErrorEnvelope(httpStatus = 422, message = FormText.descriptor.inLanguage(RequestLocale.current)))
         }
         return execute {
             apiService.uploadFamilyMemberPhoto(

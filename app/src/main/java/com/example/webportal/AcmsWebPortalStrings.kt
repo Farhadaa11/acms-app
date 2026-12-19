@@ -43,7 +43,7 @@ data class AcmsWebPortalStrings(
 
 object AcmsWebPortalStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsWebPortalStrings = when (language) {
-        AcmsLanguage.DARI -> AcmsWebPortalStrings(
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> AcmsWebPortalStrings(
             portalTitle = "پورتال وب شهروندی ACMS",
             testTunnelBadge = "حالت تست موقت (Cloudflare) — آدرس نهایی انتشار نیست",
             backCd = "بازگشت",

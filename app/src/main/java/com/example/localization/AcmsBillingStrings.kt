@@ -49,6 +49,9 @@ data class AcmsBillingStrings(
 
 object AcmsBillingStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsBillingStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            officialScreenTitle = "فرم رسمی و امضای الکترونیکی"
+        )
         AcmsLanguage.DARI -> AcmsBillingStrings(
             officialScreenTitle = "فرم رسمی و امضای دیجیتال",
             officialUnsupportedNotice = "این خدمت فرم رسمی تعاملی ندارد؛ از پیش‌نمایش فرم عادی در بخش پرونده‌ها استفاده کنید.",

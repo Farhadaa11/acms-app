@@ -1,5 +1,7 @@
 package com.example.ui.login
 
+import com.example.guideTarget
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -503,7 +505,7 @@ fun PortalHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
-                            .testTag("portal_services_button"),
+                            .guideTarget("services").testTag("portal_services_button"),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.FactCheck,
@@ -520,7 +522,7 @@ fun PortalHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .testTag("portal_account_button"),
+                            .guideTarget("account").testTag("portal_account_button"),
                     ) {
                         Text(accStrings.openAccountButton, style = MaterialTheme.typography.labelLarge)
                     }
@@ -532,7 +534,7 @@ fun PortalHomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .testTag("portal_appointments_button"),
+                                .guideTarget("appointments").testTag("portal_appointments_button"),
                         ) {
                             Text(pStrings.openAppointmentsButton, style = MaterialTheme.typography.labelLarge)
                         }

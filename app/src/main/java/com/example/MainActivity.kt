@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -230,378 +231,381 @@ fun AcmsCitizenApp(
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides uiState.language.layoutDirection) {
-        NavHost(
-            navController = navController,
-            startDestination = AcmsRoutes.ROUTE_WELCOME,
-        ) {
-            composable(AcmsRoutes.ROUTE_WELCOME) {
-                AcmsWelcomeScreen(
-                    selectedLanguage = uiState.language,
-                    onLanguageSelected = viewModel::selectLanguage,
-                    onNavigateToLogin = {
-                        viewModel.selectTab(AuthTab.LOGIN)
-                        navController.navigate(AcmsRoutes.ROUTE_LOGIN) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToRegister = {
-                        if (onLaunchRegistration != null) {
-                            onLaunchRegistration()
-                        } else {
-                            navController.navigate(AcmsRoutes.ROUTE_REGISTER) {
+    CompositionLocalProvider(com.example.localization.LocalFormLanguage provides uiState.language, LocalLayoutDirection provides uiState.language.layoutDirection) {
+        val current by navController.currentBackStackEntryAsState()
+        VoiceGuide(current?.destination?.route, uiState.language) {
+            NavHost(
+                navController = navController,
+                startDestination = AcmsRoutes.ROUTE_WELCOME,
+            ) {
+                composable(AcmsRoutes.ROUTE_WELCOME) {
+                    AcmsWelcomeScreen(
+                        selectedLanguage = uiState.language,
+                        onLanguageSelected = viewModel::selectLanguage,
+                        onNavigateToLogin = {
+                            viewModel.selectTab(AuthTab.LOGIN)
+                            navController.navigate(AcmsRoutes.ROUTE_LOGIN) {
                                 launchSingleTop = true
                             }
-                        }
-                    },
-                    onNavigateToServices = {
-                        navController.navigate(AcmsRoutes.ROUTE_CASES) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToWebPortal = {
-                        navController.navigate(AcmsRoutes.ROUTE_WEB_PORTAL) {
-                            launchSingleTop = true
-                        }
-                    },
-                    serverHealthStatus = uiState.serverHealthStatus,
-                    onRefreshServerHealth = viewModel::refreshServerHealth,
-                )
-            }
-
-            composable(AcmsRoutes.ROUTE_WEB_PORTAL) {
-                AcmsWebPortalScreen(
-                    viewModel = webPortalViewModel,
-                    onNavigateBackToNative = { navController.popBackStack() },
-                )
-            }
-
-            composable(AcmsRoutes.ROUTE_REGISTER) {
-                RegistrationScreen(
-                    uiState = regUiState,
-                    onBiometricConsentChanged = activeRegistrationViewModel::onBiometricConsentChanged,
-                    onPhotoFeeConsentChanged = activeRegistrationViewModel::onPhotoFeeConsentChanged,
-                    onStartChallenge = activeRegistrationViewModel::startBiometricChallenge,
-                    onRestartChallenge = activeRegistrationViewModel::restartChallenge,
-                    onCameraLabelResolved = activeRegistrationViewModel::onCameraLabelResolved,
-                    onTelemetrySample = activeRegistrationViewModel::onTelemetrySample,
-                    onCaptureStage = activeRegistrationViewModel::captureAndSubmitFaceStage,
-                    onTrackChanged = activeRegistrationViewModel::onTrackChanged,
-                    onUpdateForm = activeRegistrationViewModel::updateForm,
-                    onPortraitValidated = activeRegistrationViewModel::onPortraitValidated,
-                    onDocumentBytesSelected = activeRegistrationViewModel::onDocumentImageSelected,
-                    onSubmitRegistrationForm = activeRegistrationViewModel::submitRegistrationForm,
-                    onEmailOtpChanged = activeRegistrationViewModel::onEmailOtpChanged,
-                    onVerifyEmail = activeRegistrationViewModel::verifyEmailCode,
-                    onResendEmail = activeRegistrationViewModel::resendEmailOtp,
-                    onProceedToLogin = {
-                        viewModel.selectTab(AuthTab.LOGIN)
-                        navController.navigate(AcmsRoutes.ROUTE_LOGIN) {
-                            popUpTo(AcmsRoutes.ROUTE_REGISTER) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
-
-            composable(AcmsRoutes.ROUTE_LOGIN) {
-                AcmsLoginScreen(
-                    uiState = uiState,
-                    onLanguageSelected = viewModel::selectLanguage,
-                    onTabSelected = viewModel::selectTab,
-                    onIdentifierChanged = viewModel::onIdentifierChanged,
-                    onPasswordChanged = viewModel::onPasswordChanged,
-                    onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
-                    onRememberMeChanged = viewModel::onRememberMeChanged,
-                    onLoginSubmit = viewModel::submitLogin,
-                    onForgotPasswordClick = {
-                        viewModel.prepareForgotPassword()
-                        navController.navigate(AcmsRoutes.ROUTE_FORGOT_PASSWORD) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenRegistrationFlow = {
-                        if (onLaunchRegistration != null) {
-                            onLaunchRegistration()
-                        } else {
-                            navController.navigate(AcmsRoutes.ROUTE_REGISTER) {
+                        },
+                        onNavigateToRegister = {
+                            if (onLaunchRegistration != null) {
+                                onLaunchRegistration()
+                            } else {
+                                navController.navigate(AcmsRoutes.ROUTE_REGISTER) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onNavigateToServices = {
+                            navController.navigate(AcmsRoutes.ROUTE_CASES) {
                                 launchSingleTop = true
                             }
-                        }
-                    },
-                    onBackToWelcome = { navController.popBackStack() },
-                    onMfaCodeChanged = viewModel::onMfaCodeChanged,
-                    onMfaSubmit = viewModel::submitMfaVerification,
-                    onCancelChallenge = viewModel::cancelAuthChallenge,
-                )
-            }
+                        },
+                        onNavigateToWebPortal = {
+                            navController.navigate(AcmsRoutes.ROUTE_WEB_PORTAL) {
+                                launchSingleTop = true
+                            }
+                        },
+                        serverHealthStatus = uiState.serverHealthStatus,
+                        onRefreshServerHealth = viewModel::refreshServerHealth,
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_FORGOT_PASSWORD) {
-                ForgotPasswordScreen(
-                    uiState = uiState,
-                    onIdentifierChanged = viewModel::onForgotIdentifierChanged,
-                    onChannelSelected = viewModel::onRecoveryChannelSelected,
-                    onSubmitStart = viewModel::submitRecoveryStart,
-                    onCodeChanged = viewModel::onRecoveryCodeChanged,
-                    onSubmitCodeVerification = viewModel::submitRecoveryCodeVerification,
-                    onNewPasswordChanged = viewModel::onRecoveryNewPasswordChanged,
-                    onConfirmPasswordChanged = viewModel::onRecoveryConfirmPasswordChanged,
-                    onSubmitPasswordReset = viewModel::submitRecoveryPasswordReset,
-                    onRestartRecovery = viewModel::prepareForgotPassword,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_WEB_PORTAL) {
+                    AcmsWebPortalScreen(
+                        viewModel = webPortalViewModel,
+                        onNavigateBackToNative = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_PORTAL) {
-                PortalHomeScreen(
-                    uiState = uiState,
-                    onLogout = viewModel::logout,
-                    onLogoutAll = viewModel::logoutAll,
-                    onRefreshProfile = {
-                        viewModel.refreshCurrentUser()
-                        activePortalWorkspaceViewModel.refreshPortalSummary()
-                    },
-                    onOpenConsularServices = {
-                        navController.navigate(AcmsRoutes.ROUTE_CASES) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenDevicesAndSecurity = {
-                        navController.navigate(AcmsRoutes.ROUTE_DEVICES) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenAccountManagement = {
-                        navController.navigate(AcmsRoutes.ROUTE_ACCOUNT) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenAppointments = {
-                        navController.navigate(AcmsRoutes.ROUTE_APPOINTMENTS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenMessagesAndTransfers = {
-                        navController.navigate(AcmsRoutes.ROUTE_MESSAGES_TRANSFERS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenBiometrics = {
-                        navController.navigate(AcmsRoutes.ROUTE_BIOMETRICS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    portalWorkspaceState = portalUiState,
-                )
-            }
+                composable(AcmsRoutes.ROUTE_REGISTER) {
+                    RegistrationScreen(
+                        uiState = regUiState,
+                        onBiometricConsentChanged = activeRegistrationViewModel::onBiometricConsentChanged,
+                        onPhotoFeeConsentChanged = activeRegistrationViewModel::onPhotoFeeConsentChanged,
+                        onStartChallenge = activeRegistrationViewModel::startBiometricChallenge,
+                        onRestartChallenge = activeRegistrationViewModel::restartChallenge,
+                        onCameraLabelResolved = activeRegistrationViewModel::onCameraLabelResolved,
+                        onTelemetrySample = activeRegistrationViewModel::onTelemetrySample,
+                        onCaptureStage = activeRegistrationViewModel::captureAndSubmitFaceStage,
+                        onTrackChanged = activeRegistrationViewModel::onTrackChanged,
+                        onUpdateForm = activeRegistrationViewModel::updateForm,
+                        onPortraitValidated = activeRegistrationViewModel::onPortraitValidated,
+                        onDocumentBytesSelected = activeRegistrationViewModel::onDocumentImageSelected,
+                        onSubmitRegistrationForm = activeRegistrationViewModel::submitRegistrationForm,
+                        onEmailOtpChanged = activeRegistrationViewModel::onEmailOtpChanged,
+                        onVerifyEmail = activeRegistrationViewModel::verifyEmailCode,
+                        onResendEmail = activeRegistrationViewModel::resendEmailOtp,
+                        onProceedToLogin = {
+                            viewModel.selectTab(AuthTab.LOGIN)
+                            navController.navigate(AcmsRoutes.ROUTE_LOGIN) {
+                                popUpTo(AcmsRoutes.ROUTE_REGISTER) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_ACCOUNT) {
-                AccountManagementScreen(
-                    uiState = accountUiState,
-                    onLoadAccount = activeAccountViewModel::loadAccount,
-                    onSelectTab = activeAccountViewModel::selectTab,
-                    onUpdateProfile = activeAccountViewModel::updateProfileDraft,
-                    onSaveProfile = activeAccountViewModel::saveProfile,
-                    onPasswordFieldsChanged = activeAccountViewModel::onPasswordFieldsChanged,
-                    onSubmitPasswordChange = activeAccountViewModel::submitPasswordChange,
-                    onLoadIdentityDocs = activeAccountViewModel::loadIdentityDocs,
-                    onSetUploadDocOptions = activeAccountViewModel::setUploadDocOptions,
-                    onUploadIdentityDoc = activeAccountViewModel::uploadIdentityDoc,
-                    onPreviewIdentityDoc = activeAccountViewModel::previewIdentityDoc,
-                    onDeleteIdentityDoc = activeAccountViewModel::deleteIdentityDoc,
-                    onClosePreview = activeAccountViewModel::closePreview,
-                    onLoadAccountPhoto = activeAccountViewModel::loadAccountFacePhoto,
-                    onWithdrawBiometric = activeAccountViewModel::withdrawBiometricConsent,
-                    onGenerateRubikaCode = activeAccountViewModel::generateRubikaCode,
-                    onUnlinkRubika = activeAccountViewModel::unlinkRubika,
-                    onHouseholdChanged = activeAccountViewModel::updateHouseholdType,
-                    onUpdateNewMember = activeAccountViewModel::updateNewMemberForm,
-                    onAddMember = activeAccountViewModel::addFamilyMember,
-                    onSelectMember = activeAccountViewModel::selectFamilyMember,
-                    onDeleteMember = activeAccountViewModel::deleteFamilyMember,
-                    onUploadMemberDoc = activeAccountViewModel::uploadFamilyMemberDoc,
-                    onUploadMemberPhoto = activeAccountViewModel::uploadFamilyMemberPhoto,
-                    onVerifyMemberBiometric = activeAccountViewModel::runFamilyMemberBiometricVerify,
-                    onWithdrawMemberBiometric = activeAccountViewModel::withdrawFamilyBiometric,
-                    onRequireRelogin = {
-                        activeAccountViewModel.acknowledgeReloginHandled()
-                        viewModel.logout()
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_LOGIN) {
+                    AcmsLoginScreen(
+                        uiState = uiState,
+                        onLanguageSelected = viewModel::selectLanguage,
+                        onTabSelected = viewModel::selectTab,
+                        onIdentifierChanged = viewModel::onIdentifierChanged,
+                        onPasswordChanged = viewModel::onPasswordChanged,
+                        onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
+                        onRememberMeChanged = viewModel::onRememberMeChanged,
+                        onLoginSubmit = viewModel::submitLogin,
+                        onForgotPasswordClick = {
+                            viewModel.prepareForgotPassword()
+                            navController.navigate(AcmsRoutes.ROUTE_FORGOT_PASSWORD) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenRegistrationFlow = {
+                            if (onLaunchRegistration != null) {
+                                onLaunchRegistration()
+                            } else {
+                                navController.navigate(AcmsRoutes.ROUTE_REGISTER) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onBackToWelcome = { navController.popBackStack() },
+                        onMfaCodeChanged = viewModel::onMfaCodeChanged,
+                        onMfaSubmit = viewModel::submitMfaVerification,
+                        onCancelChallenge = viewModel::cancelAuthChallenge,
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_DEVICES) {
-                DeviceManagementScreen(
-                    language = uiState.language,
-                    devicesState = uiState.devicesState,
-                    phoneVerificationState = uiState.phoneVerification,
-                    currentDeviceId = uiState.session?.deviceId,
-                    onLoadDevices = viewModel::loadDevices,
-                    onRevokeDevice = viewModel::revokeDevice,
-                    onLogoutAll = viewModel::logoutAll,
-                    onStartPhoneVerification = viewModel::startPhoneVerification,
-                    onPhoneCodeChanged = viewModel::onPhoneVerificationCodeChanged,
-                    onSubmitPhoneVerification = viewModel::submitPhoneVerificationCode,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_FORGOT_PASSWORD) {
+                    ForgotPasswordScreen(
+                        uiState = uiState,
+                        onIdentifierChanged = viewModel::onForgotIdentifierChanged,
+                        onChannelSelected = viewModel::onRecoveryChannelSelected,
+                        onSubmitStart = viewModel::submitRecoveryStart,
+                        onCodeChanged = viewModel::onRecoveryCodeChanged,
+                        onSubmitCodeVerification = viewModel::submitRecoveryCodeVerification,
+                        onNewPasswordChanged = viewModel::onRecoveryNewPasswordChanged,
+                        onConfirmPasswordChanged = viewModel::onRecoveryConfirmPasswordChanged,
+                        onSubmitPasswordReset = viewModel::submitRecoveryPasswordReset,
+                        onRestartRecovery = viewModel::prepareForgotPassword,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_SERVICES) {
-                ConsularServicesScreen(
-                    language = uiState.language,
-                    uiState = consularUiState,
-                    onLanguageSelected = viewModel::selectLanguage,
-                    onSelectService = activeConsularViewModel::selectService,
-                    onFieldChanged = activeConsularViewModel::onFieldValueChanged,
-                    onTrackingCodeChanged = activeConsularViewModel::onTrackingCodeChanged,
-                    onSubmitServiceRequest = activeConsularViewModel::submitServiceRequest,
-                    onCheckServiceResult = activeConsularViewModel::checkServiceResult,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_PORTAL) {
+                    PortalHomeScreen(
+                        uiState = uiState,
+                        onLogout = viewModel::logout,
+                        onLogoutAll = viewModel::logoutAll,
+                        onRefreshProfile = {
+                            viewModel.refreshCurrentUser()
+                            activePortalWorkspaceViewModel.refreshPortalSummary()
+                        },
+                        onOpenConsularServices = {
+                            navController.navigate(AcmsRoutes.ROUTE_CASES) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenDevicesAndSecurity = {
+                            navController.navigate(AcmsRoutes.ROUTE_DEVICES) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenAccountManagement = {
+                            navController.navigate(AcmsRoutes.ROUTE_ACCOUNT) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenAppointments = {
+                            navController.navigate(AcmsRoutes.ROUTE_APPOINTMENTS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenMessagesAndTransfers = {
+                            navController.navigate(AcmsRoutes.ROUTE_MESSAGES_TRANSFERS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenBiometrics = {
+                            navController.navigate(AcmsRoutes.ROUTE_BIOMETRICS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        portalWorkspaceState = portalUiState,
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_CASES) {
-                CasesAndServicesScreen(
-                    uiState = casesUiState,
-                    onSelectTab = activeCasesViewModel::selectTab,
-                    onReloadServices = activeCasesViewModel::loadServices,
-                    onSelectService = activeCasesViewModel::selectService,
-                    onFormFieldChanged = activeCasesViewModel::onFormFieldChanged,
-                    onNotesChanged = activeCasesViewModel::onNotesChanged,
-                    onRefreshSubmissionKey = activeCasesViewModel::refreshSubmissionKey,
-                    onSubmitCaseRequest = activeCasesViewModel::submitDynamicRequest,
-                    onSearchQueryChanged = activeCasesViewModel::onSearchQueryChanged,
-                    onToggleSortOld = activeCasesViewModel::toggleSortOld,
-                    onLoadMyApplications = activeCasesViewModel::loadMyApplications,
-                    onOpenCaseProgress = activeCasesViewModel::openCaseProgress,
-                    onOpenCaseDocuments = activeCasesViewModel::openCaseDocuments,
-                    onUploadCaseDocument = activeCasesViewModel::uploadCaseDocument,
-                    onPreviewCaseDocument = activeCasesViewModel::previewCaseDocument,
-                    onOpenRequestFormHtml = activeCasesViewModel::openRequestFormHtml,
-                    onCloseOverlays = activeCasesViewModel::closeOverlays,
-                    onSelectPassportPath = activeCasesViewModel::selectPassportPath,
-                    onPassportFieldChanged = activeCasesViewModel::onPassportFieldChanged,
-                    onAddPassportFamilyEntry = activeCasesViewModel::addPassportFamilyEntry,
-                    onCreatePassportDraft = activeCasesViewModel::createPassportDraft,
-                    onSavePassportDraft = { activeCasesViewModel.saveOrSubmitPassport(submit = false) },
-                    onSubmitPassportFinal = { activeCasesViewModel.saveOrSubmitPassport(submit = true) },
-                    onPublicTrackCodeChanged = activeCasesViewModel::onPublicTrackCodeChanged,
-                    onPublicTrackSubmit = activeCasesViewModel::trackPublicCase,
-                    onVerifyTokenChanged = activeCasesViewModel::onVerifyTokenChanged,
-                    onVerifySubmit = activeCasesViewModel::verifySignedDocument,
-                    onComplaintChanged = activeCasesViewModel::onComplaintChanged,
-                    onComplaintSubmit = activeCasesViewModel::submitComplaint,
-                    onOpenOfficialForm = { app ->
-                        activeOfficialFormViewModel.openForCase(app.id, app.trackingCode)
-                        navController.navigate(AcmsRoutes.ROUTE_OFFICIAL_FORM) { launchSingleTop = true }
-                    },
-                    onOpenBilling = { app ->
-                        activeBillingViewModel.openForTrackingCode(app.trackingCode)
-                        navController.navigate(AcmsRoutes.ROUTE_BILLING) { launchSingleTop = true }
-                    },
-                    onOpenAppointments = { app ->
-                        activePortalWorkspaceViewModel.openAppointmentsForCase(
-                            requestId = app.id,
-                            consulateId = app.consulateId,
-                            serviceId = app.serviceId,
-                            caseStatus = app.status,
-                        )
-                        navController.navigate(AcmsRoutes.ROUTE_APPOINTMENTS) { launchSingleTop = true }
-                    },
-                    onOpenBiometrics = { app ->
-                        activeBiometricVerifyViewModel.prefillForCase(app.id, app.serviceId)
-                        navController.navigate(AcmsRoutes.ROUTE_BIOMETRICS) { launchSingleTop = true }
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_ACCOUNT) {
+                    AccountManagementScreen(
+                        uiState = accountUiState,
+                        onLoadAccount = activeAccountViewModel::loadAccount,
+                        onSelectTab = activeAccountViewModel::selectTab,
+                        onUpdateProfile = activeAccountViewModel::updateProfileDraft,
+                        onSaveProfile = activeAccountViewModel::saveProfile,
+                        onPasswordFieldsChanged = activeAccountViewModel::onPasswordFieldsChanged,
+                        onSubmitPasswordChange = activeAccountViewModel::submitPasswordChange,
+                        onLoadIdentityDocs = activeAccountViewModel::loadIdentityDocs,
+                        onSetUploadDocOptions = activeAccountViewModel::setUploadDocOptions,
+                        onUploadIdentityDoc = activeAccountViewModel::uploadIdentityDoc,
+                        onPreviewIdentityDoc = activeAccountViewModel::previewIdentityDoc,
+                        onDeleteIdentityDoc = activeAccountViewModel::deleteIdentityDoc,
+                        onClosePreview = activeAccountViewModel::closePreview,
+                        onLoadAccountPhoto = activeAccountViewModel::loadAccountFacePhoto,
+                        onWithdrawBiometric = activeAccountViewModel::withdrawBiometricConsent,
+                        onGenerateRubikaCode = activeAccountViewModel::generateRubikaCode,
+                        onUnlinkRubika = activeAccountViewModel::unlinkRubika,
+                        onHouseholdChanged = activeAccountViewModel::updateHouseholdType,
+                        onUpdateNewMember = activeAccountViewModel::updateNewMemberForm,
+                        onAddMember = activeAccountViewModel::addFamilyMember,
+                        onSelectMember = activeAccountViewModel::selectFamilyMember,
+                        onDeleteMember = activeAccountViewModel::deleteFamilyMember,
+                        onUploadMemberDoc = activeAccountViewModel::uploadFamilyMemberDoc,
+                        onUploadMemberPhoto = activeAccountViewModel::uploadFamilyMemberPhoto,
+                        onVerifyMemberBiometric = activeAccountViewModel::runFamilyMemberBiometricVerify,
+                        onWithdrawMemberBiometric = activeAccountViewModel::withdrawFamilyBiometric,
+                        onRequireRelogin = {
+                            activeAccountViewModel.acknowledgeReloginHandled()
+                            viewModel.logout()
+                        },
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_OFFICIAL_FORM) {
-                OfficialFormScreen(
-                    uiState = officialUiState,
-                    onRefreshStatus = activeOfficialFormViewModel::loadStatus,
-                    onSelectLang = activeOfficialFormViewModel::selectPreviewLang,
-                    onPhotoDocIdChanged = activeOfficialFormViewModel::onPhotoDocIdChanged,
-                    onCropChanged = activeOfficialFormViewModel::onCropConfigChanged,
-                    onConfirmPhoto = { activeOfficialFormViewModel.confirmPhoto(confirm = true) },
-                    onAddTableRow = activeOfficialFormViewModel::addTableRow,
-                    onUpdateTableCell = activeOfficialFormViewModel::updateTableCell,
-                    onSaveTableRows = activeOfficialFormViewModel::saveTableRows,
-                    onSignatureStrokesChanged = activeOfficialFormViewModel::onSignatureStrokesChanged,
-                    onClearCanvas = activeOfficialFormViewModel::clearSignatureCanvas,
-                    onRequestSignConfirm = activeOfficialFormViewModel::requestSignatureConfirmation,
-                    onDismissSignConfirm = activeOfficialFormViewModel::dismissSignatureConfirmation,
-                    onConfirmSignSubmit = activeOfficialFormViewModel::submitConfirmedSignature,
-                    onUnsign = activeOfficialFormViewModel::unsignForm,
-                    onPreviewHtml = activeOfficialFormViewModel::loadHtmlPreview,
-                    onGeneratePdf = activeOfficialFormViewModel::generatePdf,
-                    onDownloadPdf = activeOfficialFormViewModel::downloadGeneratedPdf,
-                    onCloseOverlays = activeOfficialFormViewModel::closeOverlays,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_DEVICES) {
+                    DeviceManagementScreen(
+                        language = uiState.language,
+                        devicesState = uiState.devicesState,
+                        phoneVerificationState = uiState.phoneVerification,
+                        currentDeviceId = uiState.session?.deviceId,
+                        onLoadDevices = viewModel::loadDevices,
+                        onRevokeDevice = viewModel::revokeDevice,
+                        onLogoutAll = viewModel::logoutAll,
+                        onStartPhoneVerification = viewModel::startPhoneVerification,
+                        onPhoneCodeChanged = viewModel::onPhoneVerificationCodeChanged,
+                        onSubmitPhoneVerification = viewModel::submitPhoneVerificationCode,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_BILLING) {
-                BillingScreen(
-                    uiState = billingUiState,
-                    onRefreshAll = activeBillingViewModel::refreshAll,
-                    onCopiesChanged = activeBillingViewModel::onCopiesChanged,
-                    onIssueInvoice = activeBillingViewModel::issueOrReuseInvoice,
-                    onManualFormChanged = activeBillingViewModel::onManualFormChanged,
-                    onReceiptFileSelected = activeBillingViewModel::onReceiptFileSelected,
-                    onSubmitManualPayment = activeBillingViewModel::submitManualPayment,
-                    onStartGatewayPayment = activeBillingViewModel::startGatewayPayment,
-                    onConsumeExternalUrl = activeBillingViewModel::consumePendingExternalUrl,
-                    onCheckLatestPayment = activeBillingViewModel::checkLatestPaymentStatus,
-                    onLoadReceipt = activeBillingViewModel::loadReceipt,
-                    onCloseReceiptPreview = activeBillingViewModel::closeReceiptPreview,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_SERVICES) {
+                    ConsularServicesScreen(
+                        language = uiState.language,
+                        uiState = consularUiState,
+                        onLanguageSelected = viewModel::selectLanguage,
+                        onSelectService = activeConsularViewModel::selectService,
+                        onFieldChanged = activeConsularViewModel::onFieldValueChanged,
+                        onTrackingCodeChanged = activeConsularViewModel::onTrackingCodeChanged,
+                        onSubmitServiceRequest = activeConsularViewModel::submitServiceRequest,
+                        onCheckServiceResult = activeConsularViewModel::checkServiceResult,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_APPOINTMENTS) {
-                AppointmentsScreen(
-                    uiState = portalUiState,
-                    onRefresh = activePortalWorkspaceViewModel::loadAppointments,
-                    onQueryChanged = activePortalWorkspaceViewModel::onAppointmentQueryChanged,
-                    onLoadSlots = activePortalWorkspaceViewModel::loadSlots,
-                    onRecommendSlots = activePortalWorkspaceViewModel::recommendSlots,
-                    onBookSlot = activePortalWorkspaceViewModel::bookSlot,
-                    onSelectSlotForReschedule = activePortalWorkspaceViewModel::selectSlotForReschedule,
-                    onRescheduleAppointment = { appt -> activePortalWorkspaceViewModel.rescheduleAppointment(appt) },
-                    onCancelAppointment = { appt -> activePortalWorkspaceViewModel.cancelAppointment(appt) },
-                    onViewSlip = activePortalWorkspaceViewModel::viewAppointmentSlip,
-                    onCloseSlip = activePortalWorkspaceViewModel::closeOverlays,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_CASES) {
+                    CasesAndServicesScreen(
+                        uiState = casesUiState,
+                        onSelectTab = activeCasesViewModel::selectTab,
+                        onReloadServices = activeCasesViewModel::loadServices,
+                        onSelectService = activeCasesViewModel::selectService,
+                        onFormFieldChanged = activeCasesViewModel::onFormFieldChanged,
+                        onNotesChanged = activeCasesViewModel::onNotesChanged,
+                        onRefreshSubmissionKey = activeCasesViewModel::refreshSubmissionKey,
+                        onSubmitCaseRequest = activeCasesViewModel::submitDynamicRequest,
+                        onSearchQueryChanged = activeCasesViewModel::onSearchQueryChanged,
+                        onToggleSortOld = activeCasesViewModel::toggleSortOld,
+                        onLoadMyApplications = activeCasesViewModel::loadMyApplications,
+                        onOpenCaseProgress = activeCasesViewModel::openCaseProgress,
+                        onOpenCaseDocuments = activeCasesViewModel::openCaseDocuments,
+                        onUploadCaseDocument = activeCasesViewModel::uploadCaseDocument,
+                        onPreviewCaseDocument = activeCasesViewModel::previewCaseDocument,
+                        onOpenRequestFormHtml = activeCasesViewModel::openRequestFormHtml,
+                        onCloseOverlays = activeCasesViewModel::closeOverlays,
+                        onSelectPassportPath = activeCasesViewModel::selectPassportPath,
+                        onPassportFieldChanged = activeCasesViewModel::onPassportFieldChanged,
+                        onAddPassportFamilyEntry = activeCasesViewModel::addPassportFamilyEntry,
+                        onCreatePassportDraft = activeCasesViewModel::createPassportDraft,
+                        onSavePassportDraft = { activeCasesViewModel.saveOrSubmitPassport(submit = false) },
+                        onSubmitPassportFinal = { activeCasesViewModel.saveOrSubmitPassport(submit = true) },
+                        onPublicTrackCodeChanged = activeCasesViewModel::onPublicTrackCodeChanged,
+                        onPublicTrackSubmit = activeCasesViewModel::trackPublicCase,
+                        onVerifyTokenChanged = activeCasesViewModel::onVerifyTokenChanged,
+                        onVerifySubmit = activeCasesViewModel::verifySignedDocument,
+                        onComplaintChanged = activeCasesViewModel::onComplaintChanged,
+                        onComplaintSubmit = activeCasesViewModel::submitComplaint,
+                        onOpenOfficialForm = { app ->
+                            activeOfficialFormViewModel.openForCase(app.id, app.trackingCode)
+                            navController.navigate(AcmsRoutes.ROUTE_OFFICIAL_FORM) { launchSingleTop = true }
+                        },
+                        onOpenBilling = { app ->
+                            activeBillingViewModel.openForTrackingCode(app.trackingCode)
+                            navController.navigate(AcmsRoutes.ROUTE_BILLING) { launchSingleTop = true }
+                        },
+                        onOpenAppointments = { app ->
+                            activePortalWorkspaceViewModel.openAppointmentsForCase(
+                                requestId = app.id,
+                                consulateId = app.consulateId,
+                                serviceId = app.serviceId,
+                                caseStatus = app.status,
+                            )
+                            navController.navigate(AcmsRoutes.ROUTE_APPOINTMENTS) { launchSingleTop = true }
+                        },
+                        onOpenBiometrics = { app ->
+                            activeBiometricVerifyViewModel.prefillForCase(app.id, app.serviceId)
+                            navController.navigate(AcmsRoutes.ROUTE_BIOMETRICS) { launchSingleTop = true }
+                        },
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_MESSAGES_TRANSFERS) {
-                MessagesAndTransfersScreen(
-                    uiState = portalUiState,
-                    onLoadMessages = activePortalWorkspaceViewModel::loadMobileMessages,
-                    onTransferFieldChanged = activePortalWorkspaceViewModel::onTransferFieldChanged,
-                    onCalculateQuote = activePortalWorkspaceViewModel::calculateTransferQuote,
-                    onSubmitTransfer = activePortalWorkspaceViewModel::submitTransfer,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
+                composable(AcmsRoutes.ROUTE_OFFICIAL_FORM) {
+                    OfficialFormScreen(
+                        uiState = officialUiState,
+                        onRefreshStatus = activeOfficialFormViewModel::loadStatus,
+                        onSelectLang = activeOfficialFormViewModel::selectPreviewLang,
+                        onPhotoDocIdChanged = activeOfficialFormViewModel::onPhotoDocIdChanged,
+                        onCropChanged = activeOfficialFormViewModel::onCropConfigChanged,
+                        onConfirmPhoto = { activeOfficialFormViewModel.confirmPhoto(confirm = true) },
+                        onAddTableRow = activeOfficialFormViewModel::addTableRow,
+                        onUpdateTableCell = activeOfficialFormViewModel::updateTableCell,
+                        onSaveTableRows = activeOfficialFormViewModel::saveTableRows,
+                        onSignatureStrokesChanged = activeOfficialFormViewModel::onSignatureStrokesChanged,
+                        onClearCanvas = activeOfficialFormViewModel::clearSignatureCanvas,
+                        onRequestSignConfirm = activeOfficialFormViewModel::requestSignatureConfirmation,
+                        onDismissSignConfirm = activeOfficialFormViewModel::dismissSignatureConfirmation,
+                        onConfirmSignSubmit = activeOfficialFormViewModel::submitConfirmedSignature,
+                        onUnsign = activeOfficialFormViewModel::unsignForm,
+                        onPreviewHtml = activeOfficialFormViewModel::loadHtmlPreview,
+                        onGeneratePdf = activeOfficialFormViewModel::generatePdf,
+                        onDownloadPdf = activeOfficialFormViewModel::downloadGeneratedPdf,
+                        onCloseOverlays = activeOfficialFormViewModel::closeOverlays,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
 
-            composable(AcmsRoutes.ROUTE_BIOMETRICS) {
-                BiometricChallengesScreen(
-                    uiState = bioUiState,
-                    onServiceInputsChanged = activeBiometricVerifyViewModel::onServiceVerifyInputsChanged,
-                    onStartServiceSession = activeBiometricVerifyViewModel::startServiceVerificationSession,
-                    onIssueServiceChallenge = activeBiometricVerifyViewModel::issueServiceChallenge,
-                    onV1InputsChanged = activeBiometricVerifyViewModel::onV1InputsChanged,
-                    onStartV1Challenge = activeBiometricVerifyViewModel::createV1Challenge,
-                    onUploadV1Face = activeBiometricVerifyViewModel::uploadV1Face,
-                    onUploadV1Phrase = activeBiometricVerifyViewModel::uploadV1Phrase,
-                    onCheckV1Status = activeBiometricVerifyViewModel::checkV1Status,
-                    onNavigateBack = { navController.popBackStack() },
-                )
+                composable(AcmsRoutes.ROUTE_BILLING) {
+                    BillingScreen(
+                        uiState = billingUiState,
+                        onRefreshAll = activeBillingViewModel::refreshAll,
+                        onCopiesChanged = activeBillingViewModel::onCopiesChanged,
+                        onIssueInvoice = activeBillingViewModel::issueOrReuseInvoice,
+                        onManualFormChanged = activeBillingViewModel::onManualFormChanged,
+                        onReceiptFileSelected = activeBillingViewModel::onReceiptFileSelected,
+                        onSubmitManualPayment = activeBillingViewModel::submitManualPayment,
+                        onStartGatewayPayment = activeBillingViewModel::startGatewayPayment,
+                        onConsumeExternalUrl = activeBillingViewModel::consumePendingExternalUrl,
+                        onCheckLatestPayment = activeBillingViewModel::checkLatestPaymentStatus,
+                        onLoadReceipt = activeBillingViewModel::loadReceipt,
+                        onCloseReceiptPreview = activeBillingViewModel::closeReceiptPreview,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(AcmsRoutes.ROUTE_APPOINTMENTS) {
+                    AppointmentsScreen(
+                        uiState = portalUiState,
+                        onRefresh = activePortalWorkspaceViewModel::loadAppointments,
+                        onQueryChanged = activePortalWorkspaceViewModel::onAppointmentQueryChanged,
+                        onLoadSlots = activePortalWorkspaceViewModel::loadSlots,
+                        onRecommendSlots = activePortalWorkspaceViewModel::recommendSlots,
+                        onBookSlot = activePortalWorkspaceViewModel::bookSlot,
+                        onSelectSlotForReschedule = activePortalWorkspaceViewModel::selectSlotForReschedule,
+                        onRescheduleAppointment = { appt -> activePortalWorkspaceViewModel.rescheduleAppointment(appt) },
+                        onCancelAppointment = { appt -> activePortalWorkspaceViewModel.cancelAppointment(appt) },
+                        onViewSlip = activePortalWorkspaceViewModel::viewAppointmentSlip,
+                        onCloseSlip = activePortalWorkspaceViewModel::closeOverlays,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(AcmsRoutes.ROUTE_MESSAGES_TRANSFERS) {
+                    MessagesAndTransfersScreen(
+                        uiState = portalUiState,
+                        onLoadMessages = activePortalWorkspaceViewModel::loadMobileMessages,
+                        onTransferFieldChanged = activePortalWorkspaceViewModel::onTransferFieldChanged,
+                        onCalculateQuote = activePortalWorkspaceViewModel::calculateTransferQuote,
+                        onSubmitTransfer = activePortalWorkspaceViewModel::submitTransfer,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(AcmsRoutes.ROUTE_BIOMETRICS) {
+                    BiometricChallengesScreen(
+                        uiState = bioUiState,
+                        onServiceInputsChanged = activeBiometricVerifyViewModel::onServiceVerifyInputsChanged,
+                        onStartServiceSession = activeBiometricVerifyViewModel::startServiceVerificationSession,
+                        onIssueServiceChallenge = activeBiometricVerifyViewModel::issueServiceChallenge,
+                        onV1InputsChanged = activeBiometricVerifyViewModel::onV1InputsChanged,
+                        onStartV1Challenge = activeBiometricVerifyViewModel::createV1Challenge,
+                        onUploadV1Face = activeBiometricVerifyViewModel::uploadV1Face,
+                        onUploadV1Phrase = activeBiometricVerifyViewModel::uploadV1Phrase,
+                        onCheckV1Status = activeBiometricVerifyViewModel::checkV1Status,
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
             }
         }
     }

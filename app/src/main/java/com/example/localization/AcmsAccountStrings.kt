@@ -75,6 +75,9 @@ data class AcmsAccountStrings(
 
 object AcmsAccountStringCatalog {
     fun forLanguage(language: AcmsLanguage): AcmsAccountStrings = when (language) {
+        AcmsLanguage.IRAN -> forLanguage(AcmsLanguage.DARI).copy(
+            screenTitle = "حساب کاربری، مدارک شناسایی و خانواده", openAccountButton = "حساب، مدارک و خانواده"
+        )
         AcmsLanguage.DARI -> AcmsAccountStrings(
             screenTitle = "پروفایل، مدارک هویتی و خانواده",
             openAccountButton = "پروفایل، مدارک، روبیکا و خانواده",

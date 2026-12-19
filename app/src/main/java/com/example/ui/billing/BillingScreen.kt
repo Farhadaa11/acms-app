@@ -1,5 +1,7 @@
 package com.example.ui.billing
 
+import com.example.localization.statusText
+import com.example.localization.FormText
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -229,7 +231,7 @@ fun BillingScreen(
                     uiState.invoices.forEach { inv ->
                         Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("${inv.number} — ${inv.status}", fontWeight = FontWeight.Bold)
+                                Text("${inv.number} — ${statusText(inv.status)}", fontWeight = FontWeight.Bold)
                                 inv.convertedRial?.let { rial ->
                                     Text("$rial ${inv.currency}", style = MaterialTheme.typography.bodySmall)
                                 }
@@ -237,7 +239,7 @@ fun BillingScreen(
                                     Text("$toman IRT", style = MaterialTheme.typography.bodySmall)
                                 }
                                 inv.validUntil?.let { valid ->
-                                    Text("Valid Until: $valid", style = MaterialTheme.typography.bodySmall)
+                                    Text("${FormText.validUntil.text()}: $valid", style = MaterialTheme.typography.bodySmall)
                                 }
                                 inv.lineItems.forEach { li ->
                                     Text("• ${li.label ?: li.title.orEmpty()}: ${li.amountRial ?: li.amountToman ?: 0}", style = MaterialTheme.typography.bodySmall)
@@ -250,7 +252,7 @@ fun BillingScreen(
                     if (latestPay != null) {
                         Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Payment: ${latestPay.reference.orEmpty()} — ${latestPay.status}", fontWeight = FontWeight.Bold)
+                                Text("${FormText.payment.text()}: ${latestPay.reference.orEmpty()} — ${statusText(latestPay.status)}", fontWeight = FontWeight.Bold)
                                 if (latestPay.status.equals("PENDING_APPROVAL", ignoreCase = true)) {
                                     Text(bStrings.billingPendingApprovalBanner, style = MaterialTheme.typography.bodySmall)
                                 } else if (latestPay.status.equals("VERIFIED", ignoreCase = true)) {
@@ -364,7 +366,7 @@ fun BillingScreen(
                     }
 
                     uiState.receiptDetails?.receipt?.let { rcpt ->
-                        Text("Receipt: ${rcpt.reference.orEmpty()} (${rcpt.status.orEmpty()})", style = MaterialTheme.typography.bodySmall)
+                        Text("${FormText.receipt.text()}: ${rcpt.reference.orEmpty()} (${statusText(rcpt.status)})", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

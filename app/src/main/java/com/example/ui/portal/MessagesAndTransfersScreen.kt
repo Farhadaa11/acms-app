@@ -1,5 +1,7 @@
 package com.example.ui.portal
 
+import com.example.localization.statusText
+import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -206,7 +208,7 @@ fun MessagesAndTransfersScreen(
                             Text(pStrings.calculateQuoteButton)
                         }
                         uiState.transferQuote?.let { q ->
-                            Text("Rate: ${q.rate} | Fee: ${q.fee} | Receive: ${q.receive}", fontWeight = FontWeight.SemiBold)
+                            Text("${FormText.rate.text()}: ${q.rate} | ${FormText.fee.text()}: ${q.fee} | ${FormText.receive.text()}: ${q.receive}", fontWeight = FontWeight.SemiBold)
                         }
                         OutlinedTextField(
                             value = uiState.receiverInput,
@@ -238,7 +240,7 @@ fun MessagesAndTransfersScreen(
                             Text(pStrings.submitTransferButton)
                         }
                         uiState.transferResult?.let { tr ->
-                            Text(pStrings.transferSubmittedFormat.format(tr.ref, tr.status), color = AcmsSuccess, fontWeight = FontWeight.Bold)
+                            Text(pStrings.transferSubmittedFormat.format(tr.ref, statusText(tr.status)), color = AcmsSuccess, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

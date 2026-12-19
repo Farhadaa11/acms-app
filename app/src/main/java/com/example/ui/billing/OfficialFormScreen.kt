@@ -1,5 +1,6 @@
 package com.example.ui.billing
 
+import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -174,7 +175,7 @@ fun OfficialFormScreen(
                     onClick = onRefreshStatus,
                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("official_refresh_button"),
                 ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Outlined.Refresh, contentDescription = FormText.refresh.text(), tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -213,7 +214,7 @@ fun OfficialFormScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         if (st.blocked.isNotEmpty()) {
-                            Text("Blocked: ${st.blocked.joinToString(", ")}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            Text("${FormText.blocked.text()}: ${st.blocked.joinToString(", ")}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
                         if (st.signature.equals("STALE", ignoreCase = true)) {
                             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
@@ -251,10 +252,10 @@ fun OfficialFormScreen(
                             }
                             if (uiState.cropEnabled) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedTextField(value = uiState.cropX, onValueChange = { onCropChanged(null, it, null, null, null) }, label = { Text("x") }, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(value = uiState.cropY, onValueChange = { onCropChanged(null, null, it, null, null) }, label = { Text("y") }, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(value = uiState.cropW, onValueChange = { onCropChanged(null, null, null, it, null) }, label = { Text("w") }, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(value = uiState.cropH, onValueChange = { onCropChanged(null, null, null, null, it) }, label = { Text("h") }, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(value = uiState.cropX, onValueChange = { onCropChanged(null, it, null, null, null) }, label = { Text(FormText.x.text()) }, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(value = uiState.cropY, onValueChange = { onCropChanged(null, null, it, null, null) }, label = { Text(FormText.y.text()) }, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(value = uiState.cropW, onValueChange = { onCropChanged(null, null, null, it, null) }, label = { Text(FormText.w.text()) }, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(value = uiState.cropH, onValueChange = { onCropChanged(null, null, null, null, it) }, label = { Text(FormText.h.text()) }, modifier = Modifier.weight(1f))
                                 }
                             }
                             OutlinedButton(
