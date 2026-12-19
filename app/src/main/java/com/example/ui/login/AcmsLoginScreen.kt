@@ -359,7 +359,7 @@ private fun AcmsAuthCard(
                         onClick = { onTabSelected(AuthTab.REGISTER) },
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("register_tab_button"),
+                            .guideTarget("register").testTag("register_tab_button"),
                     )
                 }
             }
@@ -386,6 +386,7 @@ private fun AcmsAuthCard(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     AcmsOutlinedField(
+                        modifier = Modifier.guideTarget("verify"),
                         value = mfaChallenge.code,
                         onValueChange = onMfaCodeChanged,
                         label = strings.mfaCodeLabel,
@@ -433,7 +434,7 @@ private fun AcmsAuthCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
-                            .testTag("mfa_verify_button"),
+                            .guideTarget("submit").testTag("mfa_verify_button"),
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
@@ -466,7 +467,7 @@ private fun AcmsAuthCard(
                         AuthTab.LOGIN -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 IdentifierField(
-                                    modifier = Modifier.guideTarget("credentials"),
+                                    modifier = Modifier.guideTarget("username"),
                                     value = uiState.identifier,
                                     onValueChange = onIdentifierChanged,
                                     strings = strings,
@@ -775,6 +776,7 @@ private fun PasswordField(
     AcmsOutlinedField(
         value = value,
         onValueChange = onValueChange,
+        modifier = Modifier.guideTarget("password"),
         label = strings.passwordLabel,
         placeholder = strings.passwordPlaceholder,
         leadingIcon = {

@@ -1,5 +1,6 @@
 package com.example.ui.account
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -177,7 +178,7 @@ fun AccountManagementScreen(
                 }
                 IconButton(
                     onClick = { onLoadAccount(false) },
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("account_refresh_button"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("account_refresh_button"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = accStrings.refreshButton, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -375,10 +376,10 @@ private fun ProfileTabSection(
     if (uiState.profileVersion.isNotBlank()) {
         Text("${accStrings.profileVersionLabel} ${uiState.profileVersion}", style = MaterialTheme.typography.bodySmall)
     }
-    OutlinedTextField(p.fullName, { v -> onUpdateProfile { it.copy(fullName = v) } }, label = { Text(regStrings.fullNameLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("profile_full_name"))
-    OutlinedTextField(p.fatherName, { v -> onUpdateProfile { it.copy(fatherName = v) } }, label = { Text(regStrings.fatherNameLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("profile_father_name"))
-    OutlinedTextField(p.phone, { v -> onUpdateProfile { it.copy(phone = v) } }, label = { Text(regStrings.phoneLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("profile_phone"))
-    OutlinedTextField(p.dateOfBirth, { v -> onUpdateProfile { it.copy(dateOfBirth = v) } }, label = { Text(regStrings.dateOfBirthLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("profile_dob"))
+    OutlinedTextField(p.fullName, { v -> onUpdateProfile { it.copy(fullName = v) } }, label = { Text(regStrings.fullNameLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("fullName").testTag("profile_full_name"))
+    OutlinedTextField(p.fatherName, { v -> onUpdateProfile { it.copy(fatherName = v) } }, label = { Text(regStrings.fatherNameLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("father").testTag("profile_father_name"))
+    OutlinedTextField(p.phone, { v -> onUpdateProfile { it.copy(phone = v) } }, label = { Text(regStrings.phoneLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("phone").testTag("profile_phone"))
+    OutlinedTextField(p.dateOfBirth, { v -> onUpdateProfile { it.copy(dateOfBirth = v) } }, label = { Text(regStrings.dateOfBirthLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("birth").testTag("profile_dob"))
     OutlinedTextField(p.nationality, { v -> onUpdateProfile { it.copy(nationality = v.uppercase()) } }, label = { Text(regStrings.nationalityLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(p.residenceCountry, { v -> onUpdateProfile { it.copy(residenceCountry = v) } }, label = { Text(regStrings.residenceCountryLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(p.residenceCity, { v -> onUpdateProfile { it.copy(residenceCity = v) } }, label = { Text(regStrings.residenceCityLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -407,14 +408,14 @@ private fun SecurityAndRubikaTab(
     onUnlinkRubika: () -> Unit,
 ) {
     Text(accStrings.changePasswordTitle, style = MaterialTheme.typography.titleSmall)
-    OutlinedTextField(uiState.currentPassword, { onPasswordFieldsChanged(it, null, null) }, label = { Text(accStrings.currentPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().testTag("change_pw_current"))
-    OutlinedTextField(uiState.newPassword, { onPasswordFieldsChanged(null, it, null) }, label = { Text(accStrings.newPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().testTag("change_pw_new"))
-    OutlinedTextField(uiState.confirmNewPassword, { onPasswordFieldsChanged(null, null, it) }, label = { Text(accStrings.confirmPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().testTag("change_pw_confirm"))
+    OutlinedTextField(uiState.currentPassword, { onPasswordFieldsChanged(it, null, null) }, label = { Text(accStrings.currentPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("password").testTag("change_pw_current"))
+    OutlinedTextField(uiState.newPassword, { onPasswordFieldsChanged(null, it, null) }, label = { Text(accStrings.newPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("newPassword").testTag("change_pw_new"))
+    OutlinedTextField(uiState.confirmNewPassword, { onPasswordFieldsChanged(null, null, it) }, label = { Text(accStrings.confirmPasswordLabel) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().guideTarget("repeatPassword").testTag("change_pw_confirm"))
     Button(
         onClick = onSubmitPasswordChange,
         enabled = !uiState.isSubmitting,
         shape = AcmsButtonShape,
-        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("submit_change_password_button"),
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("submit_change_password_button"),
     ) {
         Text(accStrings.changePasswordButton)
     }

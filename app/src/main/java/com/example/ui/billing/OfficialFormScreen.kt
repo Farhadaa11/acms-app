@@ -1,5 +1,6 @@
 package com.example.ui.billing
 
+import com.example.guideTarget
 import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -173,7 +174,7 @@ fun OfficialFormScreen(
                 }
                 IconButton(
                     onClick = onRefreshStatus,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("official_refresh_button"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("official_refresh_button"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = FormText.refresh.text(), tint = MaterialTheme.colorScheme.primary)
                 }
@@ -261,7 +262,7 @@ fun OfficialFormScreen(
                             OutlinedButton(
                                 onClick = onConfirmPhoto,
                                 enabled = !uiState.isSubmitting && uiState.photoDocumentIdInput.isNotBlank(),
-                                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("official_confirm_photo_btn"),
+                                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("photo").testTag("official_confirm_photo_btn"),
                             ) {
                                 Text(bStrings.officialConfirmPhotoButton)
                             }
@@ -345,7 +346,7 @@ fun OfficialFormScreen(
                                 onClick = onGeneratePdf,
                                 enabled = !uiState.isSubmitting && OfficialFormConstraints.canGeneratePdf(st),
                                 shape = AcmsButtonShape,
-                                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("official_generate_pdf_btn"),
+                                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("official_generate_pdf_btn"),
                             ) {
                                 Text(bStrings.officialGeneratePdfButton)
                             }

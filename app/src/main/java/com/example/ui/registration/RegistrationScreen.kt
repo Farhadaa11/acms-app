@@ -1,5 +1,6 @@
 package com.example.ui.registration
 
+import com.example.guideTarget
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -249,7 +250,7 @@ fun RegistrationScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 50.dp)
-                                    .testTag("start_registration_challenge_button"),
+                                    .guideTarget("submit").testTag("start_registration_challenge_button"),
                             ) {
                                 if (uiState.isSubmitting) {
                                     CircularProgressIndicator(
@@ -292,7 +293,7 @@ fun RegistrationScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 50.dp)
-                                    .testTag("capture_face_stage_button"),
+                                    .guideTarget("identity").testTag("capture_face_stage_button"),
                             ) {
                                 if (uiState.isSubmitting) {
                                     CircularProgressIndicator(
@@ -343,7 +344,7 @@ fun RegistrationScreen(
                                 enabled = !uiState.isSubmitting,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .testTag("email_otp_input"),
+                                    .guideTarget("verify").testTag("email_otp_input"),
                             )
                             Button(
                                 onClick = onVerifyEmail,
@@ -352,7 +353,7 @@ fun RegistrationScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 50.dp)
-                                    .testTag("verify_email_otp_button"),
+                                    .guideTarget("submit").testTag("verify_email_otp_button"),
                             ) {
                                 Text(regStrings.verifyEmailButton)
                             }
@@ -397,7 +398,7 @@ fun RegistrationScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = 50.dp)
-                                        .testTag("registration_proceed_to_login_button"),
+                                        .guideTarget("submit").testTag("registration_proceed_to_login_button"),
                                 ) {
                                     Text(regStrings.proceedToLoginButton)
                                 }

@@ -1,5 +1,6 @@
 package com.example.ui.billing
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import com.example.localization.FormText
 import android.content.Intent
@@ -168,7 +169,7 @@ fun BillingScreen(
                 }
                 IconButton(
                     onClick = onRefreshAll,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("billing_refresh_button"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("billing_refresh_button"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = bStrings.billingRefreshInvoicesButton, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -217,13 +218,13 @@ fun BillingScreen(
                         onValueChange = onCopiesChanged,
                         label = { Text(bStrings.billingCopiesLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("billing_copies_input"),
+                        modifier = Modifier.fillMaxWidth().guideTarget("form").testTag("billing_copies_input"),
                     )
                     Button(
                         onClick = onIssueInvoice,
                         enabled = !uiState.isSubmitting,
                         shape = AcmsButtonShape,
-                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("billing_issue_invoice_btn"),
+                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("payments").testTag("billing_issue_invoice_btn"),
                     ) {
                         Text(bStrings.billingIssueInvoiceButton)
                     }
@@ -332,7 +333,7 @@ fun BillingScreen(
                             onClick = onSubmitManualPayment,
                             enabled = !uiState.isSubmitting && uiState.selectedReceiptBytes != null,
                             shape = AcmsButtonShape,
-                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("billing_submit_manual_btn"),
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("billing_submit_manual_btn"),
                         ) {
                             Text(bStrings.billingSubmitManualButton)
                         }

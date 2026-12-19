@@ -1,5 +1,6 @@
 package com.example.ui.portal
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
@@ -157,7 +158,7 @@ fun BiometricChallengesScreen(
                         onValueChange = { onServiceInputsChanged(it, null) },
                         label = { Text(pStrings.serviceIdLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("svc_verify_service_id_input"),
+                        modifier = Modifier.fillMaxWidth().guideTarget("serviceId").testTag("svc_verify_service_id_input"),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                         Checkbox(checked = sf.consentChecked, onCheckedChange = { onServiceInputsChanged(null, it) })
@@ -167,7 +168,7 @@ fun BiometricChallengesScreen(
                         onClick = onStartServiceSession,
                         enabled = !uiState.isSubmitting && sf.consentChecked && sf.serviceId.isNotBlank(),
                         shape = AcmsButtonShape,
-                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("svc_verify_start_btn"),
+                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("identity").testTag("svc_verify_start_btn"),
                     ) {
                         Text(pStrings.startServiceVerifyButton)
                     }
@@ -206,7 +207,7 @@ fun BiometricChallengesScreen(
                         onValueChange = { onV1InputsChanged(it, null) },
                         label = { Text(FormText.request.text()) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("v1_request_id_input"),
+                        modifier = Modifier.fillMaxWidth().guideTarget("verify").testTag("v1_request_id_input"),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                         Checkbox(checked = v1.consentChecked, onCheckedChange = { onV1InputsChanged(null, it) })
@@ -264,7 +265,7 @@ fun BiometricChallengesScreen(
                                 OutlinedButton(
                                     onClick = onCheckV1Status,
                                     enabled = !uiState.isSubmitting,
-                                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("v1_check_status_btn"),
+                                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("v1_check_status_btn"),
                                 ) {
                                     Text(pStrings.checkV1StatusButton)
                                 }

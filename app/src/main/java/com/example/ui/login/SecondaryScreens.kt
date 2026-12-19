@@ -175,6 +175,7 @@ fun ForgotPasswordScreen(
                     when (rec.step) {
                         PasswordRecoveryStep.START -> {
                             IdentifierField(
+                                modifier = Modifier.guideTarget("username"),
                                 value = rec.identifier,
                                 onValueChange = onIdentifierChanged,
                                 strings = strings,
@@ -245,6 +246,7 @@ fun ForgotPasswordScreen(
 
                         PasswordRecoveryStep.VERIFY_CODE -> {
                             AcmsOutlinedField(
+                                modifier = Modifier.guideTarget("verify"),
                                 value = rec.code,
                                 onValueChange = onCodeChanged,
                                 label = p2.recoveryCodeLabel,
@@ -287,6 +289,7 @@ fun ForgotPasswordScreen(
                                 null -> null
                             }
                             AcmsOutlinedField(
+                                modifier = Modifier.guideTarget("newPassword"),
                                 value = rec.newPassword,
                                 onValueChange = onNewPasswordChanged,
                                 label = p2.newPasswordLabel,
@@ -301,6 +304,7 @@ fun ForgotPasswordScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             AcmsOutlinedField(
+                                modifier = Modifier.guideTarget("repeatPassword"),
                                 value = rec.confirmPassword,
                                 onValueChange = onConfirmPasswordChanged,
                                 label = p2.confirmPasswordLabel,
@@ -382,7 +386,7 @@ private fun RecoveryPrimaryButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .testTag(testTag),
+            .guideTarget("submit").testTag(testTag),
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -463,7 +467,7 @@ fun PortalHomeScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("portal_welcome_user"),
+                        modifier = Modifier.guideTarget("profile").testTag("portal_welcome_user"),
                     )
                     val session = uiState.session
                     if (session != null) {
@@ -547,7 +551,7 @@ fun PortalHomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .testTag("portal_messages_transfers_button"),
+                                .guideTarget("messages").testTag("portal_messages_transfers_button"),
                         ) {
                             Text(pStrings.openMessagesTransfersButton, style = MaterialTheme.typography.labelLarge)
                         }
@@ -560,7 +564,7 @@ fun PortalHomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .testTag("portal_biometrics_button"),
+                                .guideTarget("identity").testTag("portal_biometrics_button"),
                         ) {
                             Text(pStrings.openBiometricsButton, style = MaterialTheme.typography.labelLarge)
                         }
@@ -572,7 +576,7 @@ fun PortalHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .testTag("portal_devices_button"),
+                            .guideTarget("devices").testTag("portal_devices_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Devices,
@@ -590,7 +594,7 @@ fun PortalHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .testTag("refresh_profile_button"),
+                            .guideTarget("refresh").testTag("refresh_profile_button"),
                     ) {
                         Text(strings.portalRefreshProfileButton, style = MaterialTheme.typography.labelLarge)
                     }
@@ -601,7 +605,7 @@ fun PortalHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
-                            .testTag("logout_button"),
+                            .guideTarget("logout").testTag("logout_button"),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Logout,

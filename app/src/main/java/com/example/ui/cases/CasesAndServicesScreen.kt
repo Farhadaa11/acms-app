@@ -1,5 +1,6 @@
 package com.example.ui.cases
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -202,7 +203,7 @@ fun CasesAndServicesScreen(
                 }
                 IconButton(
                     onClick = onReloadServices,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("cases_refresh_button"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("cases_refresh_button"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = cStrings.reloadServices, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -369,7 +370,7 @@ private fun CatalogTabContent(
             value = uiState.requestNotes,
             onValueChange = onNotesChanged,
             label = { Text(cStrings.notesLabel) },
-            modifier = Modifier.fillMaxWidth().testTag("case_notes_input"),
+            modifier = Modifier.fillMaxWidth().guideTarget("form").testTag("case_notes_input"),
         )
         if (uiState.idempotencyConflict) {
             Text(cStrings.idempotencyConflictError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -384,7 +385,7 @@ private fun CatalogTabContent(
             onClick = onSubmitCaseRequest,
             enabled = !uiState.isSubmitting,
             shape = AcmsButtonShape,
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("submit_dynamic_case_btn"),
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("submit_dynamic_case_btn"),
         ) {
             Text(cStrings.submitCaseButton)
         }
@@ -422,7 +423,7 @@ private fun MyCasesTabContent(
         onValueChange = onSearchQueryChanged,
         label = { Text(cStrings.searchTrackingLabel) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("my_cases_search_input"),
+        modifier = Modifier.fillMaxWidth().guideTarget("search").testTag("my_cases_search_input"),
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(

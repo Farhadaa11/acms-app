@@ -1,5 +1,6 @@
 package com.example.ui.portal
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
@@ -107,7 +108,7 @@ fun MessagesAndTransfersScreen(
                 }
                 IconButton(
                     onClick = onLoadMessages,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("messages_refresh_btn"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("messages_refresh_btn"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = pStrings.refreshMessagesButton, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -199,7 +200,7 @@ fun MessagesAndTransfersScreen(
                             onValueChange = { onTransferFieldChanged(null, null, it, null, null, null) },
                             label = { Text(pStrings.transferAmountLabel) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("transfer_amount_input"),
+                            modifier = Modifier.fillMaxWidth().guideTarget("form").testTag("transfer_amount_input"),
                         )
                         OutlinedButton(
                             onClick = onCalculateQuote,
@@ -235,7 +236,7 @@ fun MessagesAndTransfersScreen(
                             onClick = onSubmitTransfer,
                             enabled = !uiState.isSubmitting,
                             shape = AcmsButtonShape,
-                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("transfer_submit_btn"),
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).guideTarget("submit").testTag("transfer_submit_btn"),
                         ) {
                             Text(pStrings.submitTransferButton)
                         }

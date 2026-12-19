@@ -1,5 +1,6 @@
 package com.example.ui.portal
 
+import com.example.guideTarget
 import com.example.localization.statusText
 import com.example.localization.FormText
 import androidx.activity.compose.BackHandler
@@ -133,7 +134,7 @@ fun AppointmentsScreen(
                 }
                 IconButton(
                     onClick = onRefresh,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("appointments_refresh_btn"),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).guideTarget("refresh").testTag("appointments_refresh_btn"),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = FormText.refresh.text(), tint = MaterialTheme.colorScheme.primary)
                 }
@@ -190,14 +191,14 @@ fun AppointmentsScreen(
                         onValueChange = { onQueryChanged(it, null, null, null, null) },
                         label = { Text(pStrings.consulateLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("appt_consulate_input"),
+                        modifier = Modifier.fillMaxWidth().guideTarget("consulate").testTag("appt_consulate_input"),
                     )
                     OutlinedTextField(
                         value = uiState.serviceIdInput,
                         onValueChange = { onQueryChanged(null, it, null, null, null) },
                         label = { Text(pStrings.serviceIdLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("appt_service_input"),
+                        modifier = Modifier.fillMaxWidth().guideTarget("serviceId").testTag("appt_service_input"),
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -205,7 +206,7 @@ fun AppointmentsScreen(
                             onValueChange = { onQueryChanged(null, null, it, null, null) },
                             label = { Text(pStrings.searchDaysLabel) },
                             singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("appt_days_input"),
+                            modifier = Modifier.weight(1f).guideTarget("days").testTag("appt_days_input"),
                         )
                         OutlinedTextField(
                             value = uiState.preferredDateInput,
@@ -231,7 +232,7 @@ fun AppointmentsScreen(
                         Button(
                             onClick = onLoadSlots,
                             shape = AcmsButtonShape,
-                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("appt_load_slots_btn"),
+                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).guideTarget("slots").testTag("appt_load_slots_btn"),
                         ) {
                             Text(pStrings.loadSlotsButton)
                         }

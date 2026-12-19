@@ -1,5 +1,6 @@
 package com.example.ui.login
 
+import com.example.guideTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -129,7 +130,7 @@ fun DeviceManagementScreen(
                     enabled = !devicesState.isLoading,
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("devices_refresh_button"),
+                        .guideTarget("refresh").testTag("devices_refresh_button"),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Refresh,
@@ -248,7 +249,7 @@ fun DeviceManagementScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
-                    .testTag("devices_list_card"),
+                    .guideTarget("devices").testTag("devices_list_card"),
                 shape = AcmsCardShape,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

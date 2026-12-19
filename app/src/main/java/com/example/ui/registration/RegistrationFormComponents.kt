@@ -1,5 +1,6 @@
 package com.example.ui.registration
 
+import com.example.guideTarget
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -99,7 +100,7 @@ fun RegistrationIdentityFormSection(
                 selected = form.track == RegistrationTrack.AFGHAN,
                 enabled = !uiState.isSubmitting,
                 testTag = "track_afghan_chip",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).guideTarget("trackType"),
                 onClick = { onTrackChanged(RegistrationTrack.AFGHAN) },
             )
             RegistrationOptionChip(
@@ -118,6 +119,7 @@ fun RegistrationIdentityFormSection(
             label = strings.fullNameLabel,
             errorText = resolveFieldError(uiState.fieldErrors["fullName"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "fullName",
             testTag = "reg_full_name_input",
         )
         RegField(
@@ -126,6 +128,7 @@ fun RegistrationIdentityFormSection(
             label = strings.fatherNameLabel,
             errorText = resolveFieldError(uiState.fieldErrors["fatherName"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "father",
             testTag = "reg_father_name_input",
         )
         RegField(
@@ -136,6 +139,7 @@ fun RegistrationIdentityFormSection(
             keyboardType = KeyboardType.Phone,
             errorText = resolveFieldError(uiState.fieldErrors["phone"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "phone",
             testTag = "reg_phone_input",
         )
         RegField(
@@ -145,6 +149,7 @@ fun RegistrationIdentityFormSection(
             placeholder = strings.dateOfBirthHint,
             errorText = resolveFieldError(uiState.fieldErrors["dateOfBirth"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "birth",
             testTag = "reg_dob_input",
         )
 
@@ -155,7 +160,7 @@ fun RegistrationIdentityFormSection(
                 selected = form.gender == CitizenGender.MALE,
                 enabled = !uiState.isSubmitting,
                 testTag = "reg_gender_male_chip",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).guideTarget("gender"),
                 onClick = { onUpdateForm({ it.copy(gender = CitizenGender.MALE) }, "gender") },
             )
             RegistrationOptionChip(
@@ -175,6 +180,7 @@ fun RegistrationIdentityFormSection(
             supportingText = if (form.track == RegistrationTrack.AFGHAN) strings.nationalityAfghanLockedNote else null,
             errorText = resolveFieldError(uiState.fieldErrors["nationality"], strings),
             enabled = !uiState.isSubmitting && form.track != RegistrationTrack.AFGHAN,
+            guideId = "nationality",
             testTag = "reg_nationality_input",
         )
         RegField(
@@ -183,6 +189,7 @@ fun RegistrationIdentityFormSection(
             label = strings.residenceCountryLabel,
             errorText = resolveFieldError(uiState.fieldErrors["residenceCountry"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "country",
             testTag = "reg_residence_country_input",
         )
         RegField(
@@ -191,6 +198,7 @@ fun RegistrationIdentityFormSection(
             label = strings.residenceCityLabel,
             errorText = resolveFieldError(uiState.fieldErrors["residenceCity"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "city",
             testTag = "reg_residence_city_input",
         )
         RegField(
@@ -199,6 +207,7 @@ fun RegistrationIdentityFormSection(
             label = strings.addressLabel,
             errorText = resolveFieldError(uiState.fieldErrors["address"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "address",
             testTag = "reg_address_input",
         )
         RegField(
@@ -207,6 +216,7 @@ fun RegistrationIdentityFormSection(
             label = strings.postalCodeLabel,
             errorText = resolveFieldError(uiState.fieldErrors["postalCode"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "postal",
             testTag = "reg_postal_code_input",
         )
 
@@ -234,6 +244,7 @@ fun RegistrationIdentityFormSection(
             label = strings.docNumberLabel,
             errorText = resolveFieldError(uiState.fieldErrors["identityDocumentNumber"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "documentId",
             testTag = "reg_doc_number_input",
         )
         RegField(
@@ -242,6 +253,7 @@ fun RegistrationIdentityFormSection(
             label = strings.usernameLabel,
             errorText = resolveFieldError(uiState.fieldErrors["username"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "username",
             testTag = "reg_username_input",
         )
         RegField(
@@ -252,6 +264,7 @@ fun RegistrationIdentityFormSection(
             errorText = resolveFieldError(uiState.fieldErrors["password"], strings),
             isPassword = true,
             enabled = !uiState.isSubmitting,
+            guideId = "newPassword",
             testTag = "reg_password_input",
         )
         RegField(
@@ -261,6 +274,7 @@ fun RegistrationIdentityFormSection(
             errorText = resolveFieldError(uiState.fieldErrors["confirmPassword"], strings),
             isPassword = true,
             enabled = !uiState.isSubmitting,
+            guideId = "repeatPassword",
             testTag = "reg_confirm_password_input",
         )
         RegField(
@@ -271,6 +285,7 @@ fun RegistrationIdentityFormSection(
             imeAction = ImeAction.Done,
             errorText = resolveFieldError(uiState.fieldErrors["email"], strings),
             enabled = !uiState.isSubmitting,
+            guideId = "email",
             testTag = "reg_email_input",
         )
 
@@ -315,7 +330,7 @@ fun RegistrationIdentityFormSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
-                        .testTag("pick_portrait_photo_button"),
+                        .guideTarget("photo").testTag("pick_portrait_photo_button"),
                 ) {
                     Text(
                         if (uiState.portraitPhoto == null) strings.pickPortraitPhotoButton else strings.replacePortraitPhotoButton,
@@ -347,7 +362,7 @@ fun RegistrationIdentityFormSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
-                        .testTag("pick_document_photo_button"),
+                        .guideTarget("documentPhoto").testTag("pick_document_photo_button"),
                 ) {
                     Text(
                         if (uiState.hasDocumentImage) strings.replaceDocumentPhotoButton else strings.pickDocumentPhotoButton,
@@ -368,6 +383,7 @@ fun RegistrationIdentityFormSection(
             checked = uiState.photoFeeConsent,
             label = strings.photoFeeConsentCheckbox,
             enabled = !uiState.isSubmitting,
+            guideId = "photoFee",
             testTag = "form_photo_fee_consent_checkbox",
             onCheckedChange = onPhotoFeeConsentChanged,
         )
@@ -383,7 +399,7 @@ fun RegistrationIdentityFormSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 50.dp)
-                .testTag("submit_registration_button"),
+                .guideTarget("submit").testTag("submit_registration_button"),
         ) {
             if (uiState.isSubmitting) {
                 CircularProgressIndicator(
@@ -400,6 +416,7 @@ fun RegistrationIdentityFormSection(
 
 @Composable
 fun ConsentCheckboxRow(
+    guideId: String = "consent",
     checked: Boolean,
     label: String,
     enabled: Boolean,
@@ -415,7 +432,7 @@ fun ConsentCheckboxRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .testTag(testTag),
+            .guideTarget(guideId).testTag(testTag),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -467,6 +484,7 @@ fun RegistrationOptionChip(
 
 @Composable
 private fun RegField(
+    guideId: String,
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
@@ -492,7 +510,7 @@ private fun RegField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         modifier = Modifier
             .fillMaxWidth()
-            .testTag(testTag),
+            .guideTarget(guideId).testTag(testTag),
     )
 }
 

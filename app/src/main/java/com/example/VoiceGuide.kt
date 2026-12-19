@@ -56,12 +56,25 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
     }
     fun label(key: String) = strings.getJSONObject("labels").getJSONObject(key).getString(locale)
     val targets = remember { mutableStateMapOf<String, GuideAnchor>() }
-    val steps = when (route) {
-        AcmsRoutes.ROUTE_WELCOME -> listOf("language","enter","services")
-        AcmsRoutes.ROUTE_LOGIN -> listOf("language","credentials","login")
-        AcmsRoutes.ROUTE_PORTAL -> listOf("services","account","appointments")
+    val order = when (route) {
+        AcmsRoutes.ROUTE_WELCOME -> listOf("language", "enter", "register", "services")
+        AcmsRoutes.ROUTE_LOGIN -> listOf("language", "username", "password", "login", "register", "verify", "submit")
+        AcmsRoutes.ROUTE_REGISTER -> listOf("trackType", "fullName", "father", "phone", "birth", "gender", "nationality", "country", "city", "address", "postal", "documentId", "username", "newPassword", "repeatPassword", "email", "photo", "documentPhoto", "consent", "photoFee", "identity", "verify", "submit")
+        AcmsRoutes.ROUTE_PORTAL -> listOf("profile", "services", "account", "appointments", "messages", "identity", "devices", "refresh", "logout")
+        AcmsRoutes.ROUTE_FORGOT_PASSWORD -> listOf("username", "verify", "newPassword", "repeatPassword", "submit")
+        AcmsRoutes.ROUTE_ACCOUNT -> listOf("refresh", "fullName", "father", "phone", "birth", "password", "newPassword", "repeatPassword", "submit")
+        AcmsRoutes.ROUTE_DEVICES -> listOf("refresh", "devices")
+        AcmsRoutes.ROUTE_APPOINTMENTS -> listOf("refresh", "consulate", "serviceId", "days", "slots")
+        AcmsRoutes.ROUTE_MESSAGES_TRANSFERS -> listOf("refresh", "form", "submit")
+        AcmsRoutes.ROUTE_BIOMETRICS -> listOf("serviceId", "identity", "verify", "submit")
+        AcmsRoutes.ROUTE_CASES -> listOf("refresh", "search", "form", "submit")
+        AcmsRoutes.ROUTE_OFFICIAL_FORM -> listOf("refresh", "photo", "submit")
+        AcmsRoutes.ROUTE_BILLING -> listOf("refresh", "form", "payments", "submit")
         else -> emptyList()
-    }.filter { targets.containsKey(it) }
+    }
+    // Snapshot the controls of this screen when the tour starts. A recomposition
+    // or a keyboard-induced layout change must never renumber active steps.
+    var steps by remember(route) { mutableStateOf(emptyList<String>()) }
     var index by remember(route) { mutableIntStateOf(-1) }
     var muted by remember { mutableStateOf(prefs.getBoolean("muted", false)) }
     var hidden by remember { mutableStateOf(prefs.getBoolean("hidden", false)) }
@@ -69,15 +82,26 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
     val anchor = targets[id]
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalTargets provides targets) { content() }
-        if (steps.isEmpty()) return@Box
-        if (id == null || anchor == null) {
+        if (order.isEmpty()) return@Box
+        if (id == null) {
             FilledTonalButton(
-                onClick = { index = 0 },
+                enabled = order.any { it in targets },
+                onClick = {
+                    steps = order.filter { it in targets }
+                    index = 0
+                },
                 modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(10.dp)
             ) { Text(if (hidden) "?" else label("guide")) }
             return@Box
         }
         BackHandler { index = -1 }
+        if (anchor == null) {
+            // If navigation or a form transition removes a control, do not advance silently.
+            TextButton(onClick = { index = -1 }, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding()) {
+                Text(label("wait") + " · " + label("skip"))
+            }
+            return@Box
+        }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         LaunchedEffect(anchor) {
             keyboard?.hide()

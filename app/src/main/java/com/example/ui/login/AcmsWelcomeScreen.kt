@@ -353,7 +353,7 @@ private fun WelcomeActionCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .testTag("welcome_register_button"),
+                        .guideTarget("register").testTag("welcome_register_button"),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.PersonAdd,
