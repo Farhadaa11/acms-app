@@ -2,7 +2,6 @@
 
 package com.example
 
-import android.media.MediaPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -19,8 +18,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.localization.AcmsLanguage
 import org.json.JSONObject
 
@@ -49,8 +46,7 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
         context.assets.open("guide/guide.json").bufferedReader().use { JSONObject(it.readText()) }
     }
     val locale = when (language) {
-        AcmsLanguage.IRAN -> "ir"
-        AcmsLanguage.DARI -> "fa"
+        AcmsLanguage.IRAN, AcmsLanguage.DARI -> "fa"
         AcmsLanguage.PASHTO -> "ps"
         AcmsLanguage.ENGLISH -> "en"
     }
@@ -76,7 +72,6 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
     // or a keyboard-induced layout change must never renumber active steps.
     var steps by remember(route) { mutableStateOf(emptyList<String>()) }
     var index by remember(route) { mutableIntStateOf(-1) }
-    var muted by remember { mutableStateOf(prefs.getBoolean("muted", false)) }
     var hidden by remember { mutableStateOf(prefs.getBoolean("hidden", false)) }
     val id = steps.getOrNull(index)
     val anchor = targets[id]
@@ -108,27 +103,6 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
             anchor.requester.bringIntoView()
         }
         val bounds = anchor.bounds.inflate(4f)
-        val audio = remember(id, locale) { MediaPlayer() }
-        var playing by remember(audio) { mutableStateOf(false) }
-        fun toggle() {
-            if (playing) audio.pause() else {
-                muted = false
-                prefs.edit().putBoolean("muted", false).apply()
-                audio.start()
-            }
-            playing = !playing
-        }
-        DisposableEffect(audio) {
-            context.assets.openFd("guide/$locale-$id.mp3").use {
-                audio.setDataSource(it.fileDescriptor, it.startOffset, it.length)
-            }
-            audio.setOnErrorListener { _, _, _ -> playing = false; true }
-            audio.prepare()
-            audio.setOnCompletionListener { playing = false }
-            if (!muted) toggle()
-            onDispose { audio.release() }
-        }
-        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (playing) toggle() }
         BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
         }) {
@@ -160,16 +134,6 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
                             Text(label("guide") + "   " + (index+1) + " / " + steps.size, style = MaterialTheme.typography.titleMedium)
                             LinearProgressIndicator(progress = { (index+1f)/steps.size }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
                             Text(strings.getJSONObject("steps").getJSONObject(id).getString(locale))
-                            Row {
-                                TextButton(onClick = ::toggle) { Text(label(if (playing) "pause" else "play")) }
-                                TextButton(onClick = {
-                                    audio.pause()
-                                    audio.seekTo(0)
-                                    playing = false
-                                    muted = true
-                                    prefs.edit().putBoolean("muted",true).apply()
-                                }) { Text(label("stop")) }
-                            }
                             Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
                                 TextButton(onClick = { index = -1 }) { Text(label("skip")) }
                                 TextButton(onClick = { index-- }, enabled = index > 0) { Text(label("back")) }

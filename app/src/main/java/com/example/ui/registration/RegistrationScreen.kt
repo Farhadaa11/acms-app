@@ -227,39 +227,41 @@ fun RegistrationScreen(
 
                     when (uiState.stage) {
                         RegistrationStage.CONSENT_AND_CHALLENGE -> {
-                            Text(
-                                text = regStrings.biometricConsentTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = regStrings.biometricConsentBody,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            ConsentCheckboxRow(
-                                checked = uiState.biometricConsent,
-                                label = regStrings.biometricConsentCheckbox,
-                                enabled = !uiState.isSubmitting,
-                                testTag = "stage_a_biometric_consent_checkbox",
-                                onCheckedChange = onBiometricConsentChanged,
-                            )
-                            Button(
-                                onClick = onStartChallenge,
-                                enabled = !uiState.isSubmitting,
-                                shape = AcmsButtonShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 50.dp)
-                                    .guideTarget("submit").testTag("start_registration_challenge_button"),
-                            ) {
-                                if (uiState.isSubmitting) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                    )
-                                } else {
-                                    Text(regStrings.startChallengeButton)
+                            if (uiState.biometricBannerKind != BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED) {
+                                Text(
+                                    text = regStrings.biometricConsentTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = regStrings.biometricConsentBody,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                ConsentCheckboxRow(
+                                    checked = uiState.biometricConsent,
+                                    label = regStrings.biometricConsentCheckbox,
+                                    enabled = !uiState.isSubmitting,
+                                    testTag = "stage_a_biometric_consent_checkbox",
+                                    onCheckedChange = onBiometricConsentChanged,
+                                )
+                                Button(
+                                    onClick = onStartChallenge,
+                                    enabled = !uiState.isSubmitting,
+                                    shape = AcmsButtonShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 50.dp)
+                                        .guideTarget("submit").testTag("start_registration_challenge_button"),
+                                ) {
+                                    if (uiState.isSubmitting) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                        )
+                                    } else {
+                                        Text(regStrings.startChallengeButton)
+                                    }
                                 }
                             }
                         }
@@ -434,7 +436,7 @@ private fun RegistrationBiometricBanner(
                 Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Text(
                     text = when (kind) {
-                        BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED -> strings.externalProviderBlockedTitle
+                        BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED -> strings.webRegistrationTitle
                         BiometricBannerKind.SOFT_RETRY -> strings.softRetryHint
                         BiometricBannerKind.STEPS_RESET -> strings.resetStepsHint
                         BiometricBannerKind.INVALID_OR_BUSY -> strings.busyChallengeHint
@@ -446,7 +448,7 @@ private fun RegistrationBiometricBanner(
             }
             if (kind == BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED) {
                 Text(
-                    text = strings.externalProviderBlockedBody,
+                    text = strings.webRegistrationBody,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -456,6 +458,7 @@ private fun RegistrationBiometricBanner(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
+                            .guideTarget("submit")
                             .testTag("open_official_portal_register_button"),
                     ) {
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))

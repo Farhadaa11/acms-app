@@ -12,8 +12,8 @@ enum class AcmsLanguage(
     IRAN("fa-IR", "فارسی ایران", "فارسی", true),
     DARI(
         code = "fa-AF",
-        displayLabel = "دری",
-        shortLabel = "دری",
+        displayLabel = "فارسی (دری)",
+        shortLabel = "فارسی",
         isRtl = true,
     ),
     PASHTO(
@@ -33,8 +33,10 @@ enum class AcmsLanguage(
         get() = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     companion object {
+        val selectable = listOf(DARI, PASHTO, ENGLISH)
+
         fun fromCode(code: String?): AcmsLanguage =
-            entries.firstOrNull { it.code == code } ?: DARI
+            selectable.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: DARI
     }
 }
 

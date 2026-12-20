@@ -78,7 +78,7 @@ fun QuranVerseEmbassyBanner(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AcmsLanguage.entries.forEach { lang ->
+                    AcmsLanguage.selectable.forEach { lang ->
                         val active = lang == selectedLanguage
                         Surface(
                             onClick = { onLanguageSelected(lang) },

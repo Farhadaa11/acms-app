@@ -60,6 +60,8 @@ object WebPortalAccessPolicy {
     private val allowedCitizenAndPublicExactOrPrefixes = listOf(
         "/login",
         "/register",
+        "/signup",
+        "/email-verification",
         "/forgot-password",
         "/reset-password",
         "/logout",

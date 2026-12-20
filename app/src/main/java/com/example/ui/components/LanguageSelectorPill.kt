@@ -86,7 +86,7 @@ fun LanguageSelectorPill(
             onDismissRequest = { expanded = false },
             modifier = Modifier.testTag("language_dropdown_menu"),
         ) {
-            AcmsLanguage.entries.forEach { lang ->
+            AcmsLanguage.selectable.forEach { lang ->
                 val isSelected = lang == selectedLanguage
                 DropdownMenuItem(
                     text = {

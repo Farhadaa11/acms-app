@@ -3,6 +3,7 @@ package com.example.ui.registration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.auth.InputValidator
 import com.example.auth.PasswordValidationError
 import com.example.core.config.AcmsApiConfig
@@ -26,6 +27,7 @@ import com.example.registration.RegisterRequest
 import com.example.registration.RegisterSubmitOutcome
 import com.example.registration.RegistrationChallengeOutcome
 import com.example.registration.RegistrationTrack
+import com.example.registration.UnconfiguredFaceDescriptorExtractor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,8 +120,10 @@ data class RegistrationUiState(
 }
 
 private fun buildPortalRegisterUrl(): String {
-    val root = AcmsApiConfig.deriveServerRootUrl()
-    return if (root.isBlank()) "" else "${root.trimEnd('/')}/register"
+    val configured = BuildConfig.ACMS_WEB_ORIGIN.trim()
+    val root = if (configured.isEmpty() || configured == "same-origin") AcmsApiConfig.deriveServerRootUrl()
+        else AcmsApiConfig.deriveServerRootUrl(configured.trimEnd('/') + "/api")
+    return if (root.isBlank()) "" else "${root.trimEnd('/')}/signup"
 }
 
 class RegistrationViewModel(
@@ -128,7 +132,14 @@ class RegistrationViewModel(
     initialLanguage: AcmsLanguage = AcmsLanguage.DARI,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RegistrationUiState(language = initialLanguage))
+    private val _uiState = MutableStateFlow(
+        RegistrationUiState(
+            language = initialLanguage,
+            biometricBannerKind = if (descriptorExtractor is UnconfiguredFaceDescriptorExtractor)
+                BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED
+            else BiometricBannerKind.NONE,
+        ),
+    )
     val uiState: StateFlow<RegistrationUiState> = _uiState.asStateFlow()
 
     private var cooldownJob: Job? = null
