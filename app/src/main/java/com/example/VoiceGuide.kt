@@ -55,7 +55,7 @@ fun VoiceGuide(route: String?, language: AcmsLanguage, content: @Composable () -
     val order = when (route) {
         AcmsRoutes.ROUTE_WELCOME -> listOf("language", "enter", "register", "services")
         AcmsRoutes.ROUTE_LOGIN -> listOf("language", "username", "password", "login", "register", "verify", "submit")
-        AcmsRoutes.ROUTE_REGISTER -> emptyList() // The embedded form provides its own narrated tour.
+        AcmsRoutes.ROUTE_REGISTER -> listOf("trackType","fullName","father","phone","birth","gender","nationality","country","city","address","postal","documentId","username","newPassword","repeatPassword","email","consent","photo","documentPhoto","photoFee","identity","verify","submit")
         AcmsRoutes.ROUTE_PORTAL -> listOf("profile", "services", "account", "appointments", "messages", "identity", "devices", "refresh", "logout")
         AcmsRoutes.ROUTE_FORGOT_PASSWORD -> listOf("username", "verify", "newPassword", "repeatPassword", "submit")
         AcmsRoutes.ROUTE_ACCOUNT -> listOf("refresh", "fullName", "father", "phone", "birth", "password", "newPassword", "repeatPassword", "submit")

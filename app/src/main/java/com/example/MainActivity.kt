@@ -264,6 +264,7 @@ fun AcmsCitizenApp(
 
                 composable(AcmsRoutes.ROUTE_REGISTER) {
                     CitizenSignup(
+                        repository = appContainer.registrationRepository,
                         language = uiState.language,
                         onProceedToLogin = {
                             viewModel.selectTab(AuthTab.LOGIN)

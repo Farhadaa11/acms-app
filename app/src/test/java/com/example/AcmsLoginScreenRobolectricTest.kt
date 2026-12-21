@@ -268,6 +268,10 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.onNodeWithTag("welcome_register_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("citizen_signup").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("track_afghan_chip").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("reg_dob_input").performScrollTo().performClick()
+        composeTestRule.onNodeWithText(org.robolectric.RuntimeEnvironment.getApplication().getString(android.R.string.ok)).performClick()
+        composeTestRule.onNodeWithTag("reg_dob_input").assertTextContains("/", substring = true)
 
         // Return to Welcome screen via top back button
         composeTestRule.onNodeWithTag("signup_close").performClick()

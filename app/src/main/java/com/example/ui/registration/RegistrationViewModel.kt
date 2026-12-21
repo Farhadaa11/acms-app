@@ -3,10 +3,8 @@ package com.example.ui.registration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.auth.InputValidator
 import com.example.auth.PasswordValidationError
-import com.example.core.config.AcmsApiConfig
 import com.example.core.network.ApiErrorEnvelope
 import com.example.localization.AcmsLanguage
 import com.example.registration.AcmsRegistrationRepository
@@ -101,29 +99,23 @@ data class RegistrationUiState(
     val requestId: String? = null,
     val localErrorKey: String? = null,
     val serverErrorMessage: String? = null,
-    val portalFallbackUrl: String = buildPortalRegisterUrl(),
 ) {
     val activeFaceStage: FaceStage?
-        get() = when (stage) {
-            RegistrationStage.FACE_NEUTRAL -> FaceStage.FACE
-            RegistrationStage.YAW -> FaceStage.YAW
-            RegistrationStage.PITCH -> FaceStage.PITCH
-            else -> null
-        }
+        get() =
+            when (stage) {
+                RegistrationStage.FACE_NEUTRAL -> FaceStage.FACE
+                RegistrationStage.YAW -> FaceStage.YAW
+                RegistrationStage.PITCH -> FaceStage.PITCH
+                else -> null
+            }
 
     val currentStagePrompts: List<String>
-        get() = when (stage) {
-            RegistrationStage.YAW -> assignedSteps.take(2)
-            RegistrationStage.PITCH -> assignedSteps.drop(2).take(2)
-            else -> emptyList()
-        }
-}
-
-private fun buildPortalRegisterUrl(): String {
-    val configured = BuildConfig.ACMS_WEB_ORIGIN.trim()
-    val root = if (configured.isEmpty() || configured == "same-origin") AcmsApiConfig.deriveServerRootUrl()
-        else AcmsApiConfig.deriveServerRootUrl(configured.trimEnd('/') + "/api")
-    return if (root.isBlank()) "" else "${root.trimEnd('/')}/signup"
+        get() =
+            when (stage) {
+                RegistrationStage.YAW -> assignedSteps.take(2)
+                RegistrationStage.PITCH -> assignedSteps.drop(2).take(2)
+                else -> emptyList()
+            }
 }
 
 class RegistrationViewModel(
@@ -132,14 +124,16 @@ class RegistrationViewModel(
     initialLanguage: AcmsLanguage = AcmsLanguage.DARI,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(
-        RegistrationUiState(
-            language = initialLanguage,
-            biometricBannerKind = if (descriptorExtractor is UnconfiguredFaceDescriptorExtractor)
-                BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED
-            else BiometricBannerKind.NONE,
-        ),
-    )
+    private val _uiState =
+        MutableStateFlow(
+            RegistrationUiState(
+                language = initialLanguage,
+                biometricBannerKind =
+                    if (descriptorExtractor is UnconfiguredFaceDescriptorExtractor)
+                        BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED
+                    else BiometricBannerKind.NONE,
+            )
+        )
     val uiState: StateFlow<RegistrationUiState> = _uiState.asStateFlow()
 
     private var cooldownJob: Job? = null
@@ -149,11 +143,15 @@ class RegistrationViewModel(
     }
 
     fun onBiometricConsentChanged(checked: Boolean) {
-        _uiState.update { it.copy(biometricConsent = checked, localErrorKey = null, serverErrorMessage = null) }
+        _uiState.update {
+            it.copy(biometricConsent = checked, localErrorKey = null, serverErrorMessage = null)
+        }
     }
 
     fun onPhotoFeeConsentChanged(checked: Boolean) {
-        _uiState.update { it.copy(photoFeeConsent = checked, localErrorKey = null, serverErrorMessage = null) }
+        _uiState.update {
+            it.copy(photoFeeConsent = checked, localErrorKey = null, serverErrorMessage = null)
+        }
     }
 
     fun onCameraLabelResolved(label: String) {
@@ -200,13 +198,62 @@ class RegistrationViewModel(
                 }
                 is RegistrationChallengeOutcome.ApiError -> applyApiError(res.envelope)
                 RegistrationChallengeOutcome.NetworkUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "network_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "network_unavailable")
+                    }
                 RegistrationChallengeOutcome.ServerUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                    }
                 RegistrationChallengeOutcome.DuplicateIgnored ->
                     _uiState.update { it.copy(isSubmitting = false) }
             }
         }
+    }
+
+    fun editProfile() {
+        if (!_uiState.value.isSubmitting)
+            _uiState.update {
+                it.copy(
+                    stage = RegistrationStage.CONSENT_AND_CHALLENGE,
+                    challengeId = "",
+                    assignedSteps = emptyList(),
+                    biometricBannerKind = BiometricBannerKind.NONE,
+                    serverErrorMessage = null,
+                    localErrorKey = null,
+                )
+            }
+    }
+
+    fun validatePage(page: Int): Boolean {
+        val account = setOf("username", "password", "confirmPassword", "email")
+        val media = setOf("photo", "docDescriptor", "consent", "photoFeeConsent")
+        val errors =
+            validateFormLocally(_uiState.value).filterKeys {
+                when (page) {
+                    1 -> it in account
+                    2 -> it in media
+                    else -> it !in account && it !in media
+                }
+            }
+        _uiState.update { it.copy(fieldErrors = errors) }
+        return errors.isEmpty()
+    }
+
+    fun retryCapture() {
+        val state = _uiState.value
+        if (
+            state.biometricBannerKind in
+                listOf(BiometricBannerKind.SOFT_RETRY, BiometricBannerKind.STEPS_RESET)
+        ) {
+            _uiState.update {
+                it.copy(
+                    biometricBannerKind = BiometricBannerKind.NONE,
+                    serverErrorMessage = null,
+                    localErrorKey = null,
+                )
+            }
+        } else restartChallenge()
     }
 
     fun restartChallenge() {
@@ -226,7 +273,7 @@ class RegistrationViewModel(
         }
     }
 
-    fun captureAndSubmitFaceStage() {
+    fun captureAndSubmitFaceStage(captured: FaceExtractionResult.Ready? = null) {
         val current = _uiState.value
         val activeStage = current.activeFaceStage ?: return
         if (current.isSubmitting) return
@@ -241,12 +288,14 @@ class RegistrationViewModel(
                 )
             }
 
-            val extraction = descriptorExtractor.extractLiveStage(
-                stage = activeStage,
-                cameraLabel = current.cameraLabel,
-                samples = current.telemetrySamples,
-                assignedPrompts = current.currentStagePrompts,
-            )
+            val extraction =
+                captured
+                    ?: descriptorExtractor.extractLiveStage(
+                        stage = activeStage,
+                        cameraLabel = current.cameraLabel,
+                        samples = current.telemetrySamples,
+                        assignedPrompts = current.currentStagePrompts,
+                    )
 
             when (extraction) {
                 is FaceExtractionResult.BlockedByExternalProvider -> {
@@ -260,33 +309,43 @@ class RegistrationViewModel(
                 }
 
                 is FaceExtractionResult.PhotoDescriptorReady -> {
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                    }
                 }
 
                 is FaceExtractionResult.Ready -> {
-                    val req = FaceStepRequest(
-                        challengeId = current.challengeId,
-                        stage = activeStage.apiValue,
-                        clientMs = maxOf(extraction.clientMs, activeStage.minClientMs),
-                        frames = extraction.frames,
-                        descriptors = extraction.descriptors,
-                        camera = FaceCameraMetaDto(label = current.cameraLabel, webdriver = false),
-                        consent = current.biometricConsent,
-                        multiFace = extraction.multiFaceCount,
-                        prompts = if (activeStage == FaceStage.FACE) null else extraction.prompts,
-                    )
+                    val req =
+                        FaceStepRequest(
+                            challengeId = current.challengeId,
+                            stage = activeStage.apiValue,
+                            clientMs = extraction.clientMs,
+                            frames = extraction.frames,
+                            descriptors = extraction.descriptors,
+                            camera =
+                                FaceCameraMetaDto(label = current.cameraLabel, webdriver = false),
+                            consent = current.biometricConsent,
+                            multiFace = extraction.multiFaceCount,
+                            prompts =
+                                if (activeStage == FaceStage.FACE) null else extraction.prompts,
+                        )
 
                     when (val res = repository.submitFaceStep(req)) {
                         is FaceStepOutcome.Accepted -> {
-                            val nextStage = when {
-                                res.done || res.next.equals("DONE", ignoreCase = true) || activeStage == FaceStage.PITCH ->
-                                    RegistrationStage.IDENTITY_FORM
-                                res.next.equals("YAW", ignoreCase = true) -> RegistrationStage.YAW
-                                res.next.equals("PITCH", ignoreCase = true) -> RegistrationStage.PITCH
-                                activeStage == FaceStage.FACE -> RegistrationStage.YAW
-                                activeStage == FaceStage.YAW -> RegistrationStage.PITCH
-                                else -> RegistrationStage.IDENTITY_FORM
-                            }
+                            val nextStage =
+                                when {
+                                    res.done ||
+                                        res.next.equals("DONE", ignoreCase = true) ||
+                                        activeStage == FaceStage.PITCH ->
+                                        RegistrationStage.IDENTITY_FORM
+                                    res.next.equals("YAW", ignoreCase = true) ->
+                                        RegistrationStage.YAW
+                                    res.next.equals("PITCH", ignoreCase = true) ->
+                                        RegistrationStage.PITCH
+                                    activeStage == FaceStage.FACE -> RegistrationStage.YAW
+                                    activeStage == FaceStage.YAW -> RegistrationStage.PITCH
+                                    else -> RegistrationStage.IDENTITY_FORM
+                                }
                             _uiState.update {
                                 it.copy(
                                     isSubmitting = false,
@@ -346,11 +405,20 @@ class RegistrationViewModel(
 
                         is FaceStepOutcome.ApiError -> applyApiError(res.envelope)
                         FaceStepOutcome.InvalidLocalPayload ->
-                            _uiState.update { it.copy(isSubmitting = false, localErrorKey = "invalid_face_payload") }
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    localErrorKey = "invalid_face_payload",
+                                )
+                            }
                         FaceStepOutcome.NetworkUnavailable ->
-                            _uiState.update { it.copy(isSubmitting = false, localErrorKey = "network_unavailable") }
+                            _uiState.update {
+                                it.copy(isSubmitting = false, localErrorKey = "network_unavailable")
+                            }
                         FaceStepOutcome.ServerUnavailable ->
-                            _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                            _uiState.update {
+                                it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                            }
                         FaceStepOutcome.DuplicateIgnored ->
                             _uiState.update { it.copy(isSubmitting = false) }
                     }
@@ -361,22 +429,37 @@ class RegistrationViewModel(
 
     fun onTrackChanged(track: RegistrationTrack) {
         _uiState.update { state ->
-            val updatedNationality = when (track) {
-                RegistrationTrack.AFGHAN -> "AF"
-                RegistrationTrack.NON_AFGHAN -> if (state.form.nationality.equals("AF", ignoreCase = true)) "" else state.form.nationality
-            }
+            val updatedNationality =
+                when (track) {
+                    RegistrationTrack.AFGHAN -> "AF"
+                    RegistrationTrack.NON_AFGHAN ->
+                        if (state.form.nationality.equals("AF", ignoreCase = true)) ""
+                        else state.form.nationality
+                }
             state.copy(
-                form = state.form.copy(track = track, nationality = updatedNationality),
+                form =
+                    state.form.copy(
+                        track = track,
+                        nationality = updatedNationality,
+                        identityDocumentType =
+                            if (track == RegistrationTrack.AFGHAN) IdentityDocType.TAZKIRA
+                            else IdentityDocType.PASSPORT,
+                    ),
                 fieldErrors = state.fieldErrors - "track" - "nationality",
             )
         }
     }
 
-    fun updateForm(transform: (RegistrationFormFields) -> RegistrationFormFields, clearedFieldKey: String? = null) {
+    fun updateForm(
+        transform: (RegistrationFormFields) -> RegistrationFormFields,
+        clearedFieldKey: String? = null,
+    ) {
         _uiState.update { state ->
             state.copy(
                 form = transform(state.form),
-                fieldErrors = if (clearedFieldKey != null) state.fieldErrors - clearedFieldKey else state.fieldErrors,
+                fieldErrors =
+                    if (clearedFieldKey != null) state.fieldErrors - clearedFieldKey
+                    else state.fieldErrors,
                 localErrorKey = null,
                 serverErrorMessage = null,
             )
@@ -400,6 +483,8 @@ class RegistrationViewModel(
                 viewModelScope.launch {
                     _uiState.update {
                         it.copy(
+                            isSubmitting = true,
+                            localErrorKey = null,
                             portraitPhoto = result,
                             portraitPhotoError = null,
                             photoDescriptor = null,
@@ -407,20 +492,34 @@ class RegistrationViewModel(
                             fieldErrors = it.fieldErrors - "photo" - "photoDescriptor",
                         )
                     }
-                    when (val extracted = descriptorExtractor.extractPhotoDescriptor(result.rawBytes)) {
+                    when (
+                        val extracted = descriptorExtractor.extractPhotoDescriptor(result.rawBytes)
+                    ) {
                         is FaceExtractionResult.PhotoDescriptorReady -> {
-                            _uiState.update { it.copy(photoDescriptor = extracted.descriptor) }
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    photoDescriptor = extracted.descriptor,
+                                )
+                            }
                         }
                         is FaceExtractionResult.BlockedByExternalProvider -> {
                             _uiState.update {
                                 it.copy(
-                                    biometricBannerKind = BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED,
+                                    biometricBannerKind =
+                                        BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED,
+                                    isSubmitting = false,
                                     localErrorKey = extracted.reasonCode,
                                 )
                             }
                         }
                         is FaceExtractionResult.Ready -> {
-                            _uiState.update { it.copy(photoDescriptor = extracted.descriptors.firstOrNull()) }
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    photoDescriptor = extracted.descriptors.firstOrNull(),
+                                )
+                            }
                         }
                     }
                 }
@@ -432,6 +531,8 @@ class RegistrationViewModel(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    isSubmitting = true,
+                    localErrorKey = null,
                     hasDocumentImage = true,
                     docDescriptor = null,
                     biometricBannerKind = BiometricBannerKind.NONE,
@@ -440,18 +541,26 @@ class RegistrationViewModel(
             }
             when (val extracted = descriptorExtractor.extractDocumentDescriptor(bytes)) {
                 is FaceExtractionResult.PhotoDescriptorReady -> {
-                    _uiState.update { it.copy(docDescriptor = extracted.descriptor) }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, docDescriptor = extracted.descriptor)
+                    }
                 }
                 is FaceExtractionResult.BlockedByExternalProvider -> {
                     _uiState.update {
                         it.copy(
                             biometricBannerKind = BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED,
+                            isSubmitting = false,
                             localErrorKey = extracted.reasonCode,
                         )
                     }
                 }
                 is FaceExtractionResult.Ready -> {
-                    _uiState.update { it.copy(docDescriptor = extracted.descriptors.firstOrNull()) }
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            docDescriptor = extracted.descriptors.firstOrNull(),
+                        )
+                    }
                 }
             }
         }
@@ -459,6 +568,7 @@ class RegistrationViewModel(
 
     fun submitRegistrationForm() {
         val current = _uiState.value
+        if (current.stage != RegistrationStage.IDENTITY_FORM) return
         if (current.isSubmitting) return
 
         val errors = validateFormLocally(current)
@@ -470,53 +580,65 @@ class RegistrationViewModel(
         val portrait = current.portraitPhoto ?: return
         val photoDesc = current.photoDescriptor ?: return
 
-        val cleanNationality = if (current.form.track == RegistrationTrack.AFGHAN) {
-            "AF"
-        } else {
-            current.form.nationality.trim().uppercase()
-        }
+        val cleanNationality =
+            if (current.form.track == RegistrationTrack.AFGHAN) {
+                "AF"
+            } else {
+                current.form.nationality.trim().uppercase()
+            }
 
-        val request = RegisterRequest(
-            fullName = current.form.fullName.trim(),
-            fatherName = current.form.fatherName.trim(),
-            phone = InputValidator.normalizeProfilePhone(current.form.phone),
-            dateOfBirth = InputValidator.normalizeDigits(current.form.dateOfBirth.trim()),
-            gender = current.form.gender.apiValue,
-            nationality = cleanNationality,
-            residenceCountry = current.form.residenceCountry.trim().uppercase(),
-            residenceCity = current.form.residenceCity.trim(),
-            address = current.form.address.trim(),
-            postalCode = InputValidator.normalizeDigits(current.form.postalCode.trim()),
-            identityDocumentType = current.form.identityDocumentType.apiValue,
-            identityDocumentNumber = InputValidator.normalizeDigits(current.form.identityDocumentNumber.trim()),
-            track = current.form.track.apiValue,
-            username = current.form.username.trim(),
-            password = current.form.password,
-            confirmPassword = current.form.confirmPassword,
-            email = current.form.email.trim(),
-            photo = portrait.dataUrl,
-            photoDescriptor = photoDesc,
-            docDescriptor = if (current.form.track == RegistrationTrack.AFGHAN) current.docDescriptor else current.docDescriptor,
-            consent = current.biometricConsent,
-            photoFeeConsent = current.photoFeeConsent,
-            challengeId = current.challengeId,
-        )
+        val request =
+            RegisterRequest(
+                fullName = current.form.fullName.trim(),
+                fatherName = current.form.fatherName.trim(),
+                phone = InputValidator.normalizeProfilePhone(current.form.phone),
+                dateOfBirth = InputValidator.normalizeDigits(current.form.dateOfBirth.trim()),
+                gender = current.form.gender.apiValue,
+                nationality = cleanNationality,
+                residenceCountry = current.form.residenceCountry.trim().uppercase(),
+                residenceCity = current.form.residenceCity.trim(),
+                address = current.form.address.trim(),
+                postalCode = InputValidator.normalizeDigits(current.form.postalCode.trim()),
+                identityDocumentType = current.form.identityDocumentType.apiValue,
+                identityDocumentNumber =
+                    InputValidator.normalizeDigits(current.form.identityDocumentNumber.trim()),
+                track = current.form.track.apiValue,
+                username = current.form.username.trim(),
+                password = current.form.password,
+                confirmPassword = current.form.confirmPassword,
+                email = current.form.email.trim(),
+                photo = portrait.dataUrl,
+                photoDescriptor = photoDesc,
+                docDescriptor =
+                    if (current.form.track == RegistrationTrack.AFGHAN) current.docDescriptor
+                    else null,
+                consent = current.biometricConsent,
+                photoFeeConsent = current.photoFeeConsent,
+                challengeId = current.challengeId,
+            )
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null) }
+            _uiState.update {
+                it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null)
+            }
             when (val res = repository.submitRegistration(request)) {
                 is RegisterSubmitOutcome.PendingEmailVerification -> {
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             stage = RegistrationStage.EMAIL_OTP,
+                            form = RegistrationFormFields(),
+                            portraitPhoto = null,
+                            photoDescriptor = null,
+                            docDescriptor = null,
+                            hasDocumentImage = false,
                             challengeId = res.challengeId,
                             registeredEmail = res.email,
                             statusMessage = res.message,
                             fieldErrors = emptyMap(),
                         )
                     }
-                    startResendCooldown()
+                    if (res.challengeId.isNotBlank()) startResendCooldown()
                 }
                 is RegisterSubmitOutcome.LocalValidationError -> {
                     _uiState.update {
@@ -528,9 +650,13 @@ class RegistrationViewModel(
                 }
                 is RegisterSubmitOutcome.ApiError -> applyApiError(res.envelope)
                 RegisterSubmitOutcome.NetworkUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "network_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "network_unavailable")
+                    }
                 RegisterSubmitOutcome.ServerUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                    }
                 RegisterSubmitOutcome.DuplicateIgnored ->
                     _uiState.update { it.copy(isSubmitting = false) }
             }
@@ -539,20 +665,28 @@ class RegistrationViewModel(
 
     fun onEmailOtpChanged(code: String) {
         val clean = InputValidator.normalizeDigits(code).filter { it.isDigit() }.take(6)
-        _uiState.update { it.copy(emailOtpCode = clean, localErrorKey = null, serverErrorMessage = null) }
+        _uiState.update {
+            it.copy(emailOtpCode = clean, localErrorKey = null, serverErrorMessage = null)
+        }
     }
 
     fun verifyEmailCode() {
         val current = _uiState.value
+        if (current.stage != RegistrationStage.EMAIL_OTP || current.challengeId.isBlank()) return
         if (current.isSubmitting) return
         if (!InputValidator.isValidSixDigitOtp(current.emailOtpCode)) {
             _uiState.update { it.copy(localErrorKey = "invalid_otp") }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null) }
+            _uiState.update {
+                it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null)
+            }
             val targetEmail = current.registeredEmail.ifBlank { current.form.email.trim() }
-            when (val res = repository.verifyEmail(targetEmail, current.challengeId, current.emailOtpCode)) {
+            when (
+                val res =
+                    repository.verifyEmail(targetEmail, current.challengeId, current.emailOtpCode)
+            ) {
                 is EmailVerifyOutcome.Verified -> {
                     cooldownJob?.cancel()
                     _uiState.update {
@@ -565,13 +699,29 @@ class RegistrationViewModel(
                 }
                 is EmailVerifyOutcome.ApiError -> applyApiError(res.envelope)
                 EmailVerifyOutcome.NetworkUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "network_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "network_unavailable")
+                    }
                 EmailVerifyOutcome.ServerUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                    }
                 EmailVerifyOutcome.DuplicateIgnored ->
                     _uiState.update { it.copy(isSubmitting = false) }
             }
         }
+    }
+
+    fun resumeVerification(email: String) {
+        if (_uiState.value.isSubmitting || !InputValidator.validateEmail(email.trim())) return
+        _uiState.update {
+            RegistrationUiState(
+                language = it.language,
+                stage = RegistrationStage.EMAIL_OTP,
+                registeredEmail = email.trim(),
+            )
+        }
+        resendEmailOtp()
     }
 
     fun resendEmailOtp() {
@@ -579,13 +729,16 @@ class RegistrationViewModel(
         if (current.isSubmitting || current.resendCooldownSeconds > 0) return
         val targetEmail = current.registeredEmail.ifBlank { current.form.email.trim() }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null) }
+            _uiState.update {
+                it.copy(isSubmitting = true, localErrorKey = null, serverErrorMessage = null)
+            }
             when (val res = repository.resendEmailVerification(targetEmail)) {
                 is EmailResendOutcome.Sent -> {
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             challengeId = res.challengeId,
+                            emailOtpCode = "",
                             statusMessage = res.message,
                         )
                     }
@@ -593,9 +746,13 @@ class RegistrationViewModel(
                 }
                 is EmailResendOutcome.ApiError -> applyApiError(res.envelope)
                 EmailResendOutcome.NetworkUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "network_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "network_unavailable")
+                    }
                 EmailResendOutcome.ServerUnavailable ->
-                    _uiState.update { it.copy(isSubmitting = false, localErrorKey = "server_unavailable") }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, localErrorKey = "server_unavailable")
+                    }
                 EmailResendOutcome.DuplicateIgnored ->
                     _uiState.update { it.copy(isSubmitting = false) }
             }
@@ -604,13 +761,14 @@ class RegistrationViewModel(
 
     private fun startResendCooldown(seconds: Int = 60) {
         cooldownJob?.cancel()
-        cooldownJob = viewModelScope.launch {
-            for (remaining in seconds downTo 1) {
-                _uiState.update { it.copy(resendCooldownSeconds = remaining) }
-                delay(1000L)
+        cooldownJob =
+            viewModelScope.launch {
+                for (remaining in seconds downTo 1) {
+                    _uiState.update { it.copy(resendCooldownSeconds = remaining) }
+                    delay(1000L)
+                }
+                _uiState.update { it.copy(resendCooldownSeconds = 0) }
             }
-            _uiState.update { it.copy(resendCooldownSeconds = 0) }
-        }
     }
 
     private fun validateFormLocally(state: RegistrationUiState): Map<String, String> {
@@ -618,21 +776,28 @@ class RegistrationViewModel(
         val errors = mutableMapOf<String, String>()
         if (!state.biometricConsent) errors["consent"] = "consent"
         if (!state.photoFeeConsent) errors["photoFeeConsent"] = "photoFeeConsent"
-        if (!InputValidator.validateFullName(f.fullName)) errors["fullName"] = "fullName"
-        if (!InputValidator.validateFullName(f.fatherName)) errors["fatherName"] = "fatherName"
+        if (f.fullName.trim().length !in 3..120) errors["fullName"] = "fullName"
+        if (f.fatherName.trim().length !in 2..80) errors["fatherName"] = "fatherName"
         if (!InputValidator.validateProfilePhone(f.phone)) errors["phone"] = "phone"
         if (!InputValidator.validateIsoDate(f.dateOfBirth)) errors["dateOfBirth"] = "dateOfBirth"
         if (f.track == RegistrationTrack.AFGHAN && !f.nationality.equals("AF", ignoreCase = true)) {
             errors["nationality"] = "afghan_track"
-        } else if (f.nationality.trim().length < 2) {
+        } else if (
+            f.nationality.trim().length !in 2..60 ||
+                (f.track == RegistrationTrack.NON_AFGHAN && f.nationality.trim().equals("AF", true))
+        ) {
             errors["nationality"] = "nationality"
         }
-        if (f.residenceCountry.trim().length < 2) errors["residenceCountry"] = "residenceCountry"
-        if (f.residenceCity.trim().isEmpty()) errors["residenceCity"] = "residenceCity"
-        if (f.address.trim().length < 4) errors["address"] = "address"
-        if (!InputValidator.validatePostalCode(f.postalCode)) errors["postalCode"] = "postalCode"
-        if (!InputValidator.validateDocumentNumber(f.identityDocumentNumber)) errors["identityDocumentNumber"] = "identityDocumentNumber"
-        if (!InputValidator.validateRegistrationUsername(f.username)) errors["username"] = "username"
+        if (f.residenceCountry.trim().length !in 2..60)
+            errors["residenceCountry"] = "residenceCountry"
+        if (f.residenceCity.trim().length !in 2..60) errors["residenceCity"] = "residenceCity"
+        if (f.address.trim().length !in 5..300) errors["address"] = "address"
+        if (!InputValidator.normalizeDigits(f.postalCode.trim()).matches(Regex("[0-9]{4,12}")))
+            errors["postalCode"] = "postalCode"
+        if (!InputValidator.validateDocumentNumber(f.identityDocumentNumber))
+            errors["identityDocumentNumber"] = "identityDocumentNumber"
+        if (!InputValidator.validateRegistrationUsername(f.username))
+            errors["username"] = "username"
         when (InputValidator.validateRegistrationPassword(f.password)) {
             PasswordValidationError.EMPTY,
             PasswordValidationError.TOO_SHORT,
@@ -645,7 +810,8 @@ class RegistrationViewModel(
         if (f.confirmPassword != f.password || f.confirmPassword.isEmpty()) {
             errors["confirmPassword"] = "password_mismatch"
         }
-        if (!InputValidator.validateEmail(f.email)) errors["email"] = "email"
+        if (f.email.trim().length > 191 || !InputValidator.validateEmail(f.email))
+            errors["email"] = "email"
         if (state.portraitPhoto == null || state.photoDescriptor == null) errors["photo"] = "photo"
         if (f.track == RegistrationTrack.AFGHAN && state.docDescriptor == null) {
             errors["docDescriptor"] = "docDescriptor"
@@ -676,6 +842,7 @@ class RegistrationViewModel(
                 repository = repository,
                 descriptorExtractor = descriptorExtractor,
                 initialLanguage = initialLanguage,
-            ) as T
+            )
+                as T
     }
 }

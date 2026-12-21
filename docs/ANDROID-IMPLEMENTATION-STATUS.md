@@ -9,13 +9,11 @@
    - `EncryptedSessionStore` & `KeystoreTokenStorageAdapter`: Android Keystore hardware-backed encryption (`AES-256-GCM`) for access/refresh tokens (`allowBackup="false"`).
    - `LoginViewModel` & screens: `POST mobile/auth/login`, `POST mobile/auth/mfa/verify`, `POST mobile/auth/logout`, `POST mobile/auth/logout-all`, `GET mobile/auth/me`, `GET/DELETE mobile/devices`, 3-step password recovery (`/auth/password-recovery/*`), phone verification (`/auth/phone-verification/*`), and `GET mobile/health`.
 
-2. **6-Stage Citizen Registration & Camera Boundary (`registration/`, `ui/registration/`)**
-   - `RegistrationRepository`, `RegistrationViewModel`, `RegistrationScreen`, `CameraCapturePreview`:
-     - Explicit unchecked consents (`consent`, `photoFeeConsent`).
-     - `POST /auth/face/challenge` -> `POST /auth/face/step` (6 sequential stages, `clientMs`, `camera`, `multiFace`).
-     - Zero-permission `PickVisualMedia` photo & document pickers, `300x375` portrait checks, `<= 5 MiB` JPEG/PNG magic-byte checks, `AFGHAN` vs `NON_AFGHAN` document rules.
-     - `POST /auth/register`, `POST /auth/email/verify`, `POST /auth/email/resend` (60s cooldown).
-     - `FaceDescriptorExtractor` boundary: `UnconfiguredFaceDescriptorExtractor` strictly returns `BLOCKED_BY_EXTERNAL_PROVIDER` (`FaceModelMissing`) until a real 128-d TFLite/native embedder is bundled — zero synthetic descriptors.
+2. **Native citizen registration**
+   - Compose collects profile, account and consent information. Android ICU converts Solar Hijri dates to ISO dates. The system photo picker provides the portrait and Afghan identity document.
+   - CameraX sends unmirrored front camera frames to local ONNX sessions. The registration API receives descriptors, motion measurements and prompt times for FACE, YAW and PITCH. Only the portrait is submitted as an image at registration.
+   - Regenerate the bundled weights by running `python scripts/export_face.py` with NumPy and ONNX installed and the sibling Next-Admin-Laravel repository present.
+   - Verify camera rotation, both prompt orders, retries, rejection of multiple faces and email delivery on a physical device before rollout. Laravel needs a working mail transport. A pending account without an email challenge can request a new code.
 
 3. **Account, Profile, Documents, Rubika & Family (`account/`, `ui/account/`)**
    - `AccountRepository`, `AccountViewModel`, `AccountManagementScreen`, `FamilyMemberPanel`:

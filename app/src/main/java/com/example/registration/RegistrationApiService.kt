@@ -79,7 +79,7 @@ data class RegisterRequest(
 @JsonClass(generateAdapter = true)
 data class RegisterResponse(
     @Json(name = "status") val status: String = "",
-    @Json(name = "challengeId") val challengeId: String = "",
+    @Json(name = "challengeId") val challengeId: String? = null,
     @Json(name = "email") val email: String? = null,
     @Json(name = "message") val message: String? = null,
     @Json(name = "requestId") val requestId: String? = null,

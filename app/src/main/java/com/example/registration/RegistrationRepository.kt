@@ -171,11 +171,11 @@ class RegistrationRepository(
         if (!mutex.tryLock()) return RegisterSubmitOutcome.DuplicateIgnored
         return try {
             val res = apiService.register(request)
-            if (res.challengeId.isBlank()) {
+            if (res.challengeId.isNullOrBlank() && res.status != "pending_email") {
                 RegisterSubmitOutcome.ServerUnavailable
             } else {
                 RegisterSubmitOutcome.PendingEmailVerification(
-                    challengeId = res.challengeId,
+                    challengeId = res.challengeId.orEmpty(),
                     email = res.email?.takeIf { it.isNotBlank() } ?: request.email,
                     message = res.message,
                 )

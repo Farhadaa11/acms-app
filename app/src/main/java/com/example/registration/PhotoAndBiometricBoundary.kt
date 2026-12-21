@@ -95,14 +95,14 @@ class UnconfiguredFaceDescriptorExtractor : FaceDescriptorExtractor {
  * - JPEG or PNG only (verified by magic bytes, not extension)
  * - Binary size <= 1,500,000 bytes before Base64
  * - Minimum 450 x 600 px
- * - Aspect ratio 3:4 (width/height ~ 0.75 +/- 0.04)
+ * - Aspect ratio 3:4 (width/height ~ 0.75 +/- 0.03)
  */
 object RegistrationPhotoValidator {
     const val MAX_BINARY_BYTES = 1_500_000
     const val MIN_WIDTH_PX = 450
     const val MIN_HEIGHT_PX = 600
     const val TARGET_ASPECT_RATIO = 0.75 // 3:4
-    const val ASPECT_TOLERANCE = 0.04
+    const val ASPECT_TOLERANCE = 0.03
 
     fun detectImageMime(bytes: ByteArray): String? {
         if (bytes.size >= 3 &&
@@ -138,7 +138,7 @@ object RegistrationPhotoValidator {
     ): PhotoValidationResult {
         val mime = detectImageMime(bytes)
             ?: return PhotoValidationResult.Invalid(PhotoValidationError.UNSUPPORTED_FORMAT)
-        if (bytes.isEmpty() || bytes.size > MAX_BINARY_BYTES) {
+        if (bytes.isEmpty() || bytes.size > MAX_BINARY_BYTES || width.toLong()*height > 16_000_000L) {
             return PhotoValidationResult.Invalid(PhotoValidationError.FILE_TOO_LARGE)
         }
         if (width < MIN_WIDTH_PX || height < MIN_HEIGHT_PX) {
