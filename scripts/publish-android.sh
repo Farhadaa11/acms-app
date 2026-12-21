@@ -7,11 +7,33 @@ apk=${1:?signed APK required}
 host=${2:?SSH destination required}
 tools=${ANDROID_BUILD_TOOLS:-${ANDROID_HOME:?}/build-tools/36.0.0}
 cert=9a917f0904780b84adc764438a0bdd80bfe3ac433c93ecd29935568d3f5a9265
-signature=$("$tools/apksigner" verify --print-certs "$apk")
+# Ask apksigner to check the JAR signature too. The actual minimum remains API 24.
+signature=$("$tools/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$apk")
+for scheme in v1 v2 v3; do
+  grep -Eq "^Verified using $scheme scheme .*: true$" <<<"$signature" ||
+    { echo "Missing APK signing scheme $scheme" >&2; exit 1; }
+done
+"$tools/zipalign" -c -P 16 4 "$apk"
 test "$(awk '/certificate SHA-256 digest:/ {print $NF}' <<<"$signature")" = "$cert"
 info=$("$tools/aapt" dump badging "$apk")
 code=$(sed -n "s/^package: name='com\\.aistudio\\.applet\\.kyluqn' versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"$info")
 [[ $code =~ ^[1-9][0-9]*$ ]]
+# Keep the website and in-app download installable from the same standalone APK.
+grep -qx "sdkVersion:'24'" <<<"$info" || { echo "Expected Android 7 minimum" >&2; exit 1; }
+python3 - "$apk" <<'PYTHON'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    libs = {}
+    for name in archive.namelist():
+        if name.startswith('lib/') and name.endswith('.so'):
+            _, abi, lib = name.split('/')
+            libs.setdefault(abi, set()).add(lib)
+    required = {'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'}
+    if not required.issubset(libs) or any(libs[a] != libs['arm64-v8a'] for a in required):
+        sys.exit('Universal APK required with matching native libraries across all four ABIs')
+    if not {'libonnxruntime.so', 'libonnxruntime4j_jni.so'}.issubset(libs['arm64-v8a']):
+        sys.exit('Missing native face models runtime')
+PYTHON
 hash=$(sha256sum "$apk" | cut -d' ' -f1)
 size=$(stat -c %s "$apk")
 (( size > 0 && size <= 250000000 ))

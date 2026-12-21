@@ -5,4 +5,13 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- Android 7.0 may predate ISRG Root X1. Only extend trust for ACMS.
+         API 26+ uses the system-only configuration in xml-v26. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">185.93.88.142</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
