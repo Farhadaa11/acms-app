@@ -189,7 +189,7 @@ class AcmsLoginScreenRobolectricTest {
         assertEquals("0799123456", storage.prefs.value.rememberedIdentifier)
 
         // Logout returns cleanly to welcome screen
-        composeTestRule.onNodeWithTag("logout_button").performClick()
+        composeTestRule.onNodeWithTag("logout_button").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("acms_welcome_screen").assertIsDisplayed()
     }
