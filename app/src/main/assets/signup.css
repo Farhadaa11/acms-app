@@ -1,0 +1,101 @@
+/* Embedded citizen signup and email confirmation share one mobile surface. */
+body {
+  --ocean: #075ad7;
+  --ink: #102949;
+  background: white;
+  color: var(--ink);
+  overscroll-behavior-y: contain;
+}
+body > .topbar, body > footer, .signupCard > .authCardHeading,
+.guideDock select { display: none; }
+body main.container {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 0 104px !important;
+  max-width: 640px;
+}
+main .signupCard, main .authCard {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 20px;
+}
+.authCard .authCardHeading { padding-top: 26px; }
+.signupLayout { display: block; }
+.signupSteps {
+  margin: 0 -20px 24px;
+  padding: 12px 12px 22px;
+  background: linear-gradient(170deg, var(--ocean), #0046b7);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 0 0 28px 28px;
+  gap: 4px;
+}
+.signupSteps button, .signupSteps button:not(:disabled):hover {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 8px 2px;
+  background: transparent;
+  color: #e2eeff;
+}
+.signupSteps button span {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: white;
+  background: #ffffff24;
+}
+.signupSteps button:not(:disabled) span { background: #69efcf; color: #004562; }
+.signupSteps button[aria-current="step"] {
+  background: #ffffff1a;
+  border-radius: 18px;
+  color: white;
+  box-shadow: none;
+}
+.signupSteps button[aria-current="step"] span { background: white; color: var(--ocean); }
+.signupStepTitle { font-size: 21px; font-weight: 800; margin: 0 0 22px; color: var(--ink); }
+.signupFields { grid-template-columns: minmax(0,1fr); gap: 18px; }
+.signupContent .signupForm label, .authCard .signupForm label { font-size: 14px; color: #324967; }
+main .signupForm :is(input:not([type=checkbox]):not([type=file]),select) {
+  min-height: 52px;
+  font-size: 16px;
+  border-radius: 16px;
+  background-color: #f3f7fd;
+  border: 1px solid #dfe8f4;
+  color: var(--ink);
+}
+main .signupForm :is(input,select):focus {
+  outline: 2px solid #3684ff;
+  background-color: white;
+}
+main .signupForm .fileDropzone {
+  background: #f1f7ff;
+  color: var(--ocean);
+  border: 1.5px dashed #7dafff;
+  border-radius: 20px;
+  min-height: 136px;
+}
+.signupCheck input { accent-color: var(--ocean); }
+main .btn { border-radius: 16px; min-height: 52px; }
+main .btn.primary, .guideCard .advance { color: white; background: var(--ocean); }
+.signupActions .primary { flex: 1; }
+body .guideDock {
+  position: fixed;
+  inset: auto 0 0;
+  justify-content: center;
+  padding: 10px;
+  background: white;
+  border-top: 1px solid #e8eff9;
+}
+.guideDock button { background: #eaf3ff; color: #064daa; box-shadow: none; }
+body .signupLayout .signupSteps button:disabled { color: #e0efff; opacity: 1; }
+body .signupLayout .signupSteps button[aria-current="step"] {
+  background: #ffffff26;
+  color: white;
+}
+body .guideDock button { background: #eaf3ff; color: #064daa; box-shadow: none; }

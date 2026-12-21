@@ -264,13 +264,13 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.onNodeWithTag("close_attribution_button").performClick()
         composeTestRule.waitForIdle()
 
-        // Click Register from Welcome screen -> lands on Register tab panel
+        // Open the dedicated signup flow directly from the welcome screen
         composeTestRule.onNodeWithTag("welcome_register_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("open_registration_flow_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("citizen_signup").assertIsDisplayed()
 
         // Return to Welcome screen via top back button
-        composeTestRule.onNodeWithTag("login_back_to_welcome_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("signup_close").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("acms_welcome_screen").assertIsDisplayed()
 
@@ -279,13 +279,14 @@ class AcmsLoginScreenRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("ACMS ته ښه راغلاست").performScrollTo().assertIsDisplayed()
 
+        composeTestRule.onNodeWithTag("login_submit_button").performScrollTo()
         composeTestRule.onNodeWithTag("forgot_password_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("forgot_password_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("forgot_password_card").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("forgot_back_button").performClick()
+        composeTestRule.onNodeWithTag("forgot_back_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("acms_login_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("acms_login_card").performScrollTo().assertIsDisplayed()
     }
 
     private enum class FakeApiMode {

@@ -38,8 +38,7 @@ import com.example.ui.portal.AppointmentsScreen
 import com.example.ui.portal.BiometricChallengesScreen
 import com.example.ui.portal.BiometricVerifyViewModel
 import com.example.ui.portal.MessagesAndTransfersScreen
-import com.example.ui.registration.RegistrationScreen
-import com.example.ui.registration.RegistrationViewModel
+import com.example.ui.registration.CitizenSignup
 import com.example.ui.services.ConsularServicesScreen
 import com.example.ui.services.ConsularServicesViewModel
 import com.example.ui.theme.AcmsCitizenTheme
@@ -83,12 +82,6 @@ class MainActivity : ComponentActivity() {
             val consularViewModel: ConsularServicesViewModel = viewModel(
                 factory = ConsularServicesViewModel.Factory(container.consularRepository),
             )
-            val registrationViewModel: RegistrationViewModel = viewModel(
-                factory = RegistrationViewModel.Factory(
-                    repository = container.registrationRepository,
-                    descriptorExtractor = container.faceDescriptorExtractor,
-                ),
-            )
             val accountViewModel: AccountViewModel = viewModel(
                 factory = AccountViewModel.Factory(
                     repository = container.accountRepository,
@@ -114,7 +107,6 @@ class MainActivity : ComponentActivity() {
                 AcmsCitizenApp(
                     viewModel = viewModel,
                     consularViewModel = consularViewModel,
-                    registrationViewModel = registrationViewModel,
                     accountViewModel = accountViewModel,
                     casesViewModel = casesViewModel,
                     officialFormViewModel = officialFormViewModel,
@@ -131,7 +123,6 @@ class MainActivity : ComponentActivity() {
 fun AcmsCitizenApp(
     viewModel: LoginViewModel,
     consularViewModel: ConsularServicesViewModel? = null,
-    registrationViewModel: RegistrationViewModel? = null,
     accountViewModel: AccountViewModel? = null,
     casesViewModel: CasesViewModel? = null,
     officialFormViewModel: OfficialFormViewModel? = null,
@@ -146,12 +137,6 @@ fun AcmsCitizenApp(
     }
     val activeConsularViewModel = consularViewModel ?: viewModel(
         factory = ConsularServicesViewModel.Factory(appContainer.consularRepository),
-    )
-    val activeRegistrationViewModel = registrationViewModel ?: viewModel(
-        factory = RegistrationViewModel.Factory(
-            repository = appContainer.registrationRepository,
-            descriptorExtractor = appContainer.faceDescriptorExtractor,
-        ),
     )
     val activeAccountViewModel = accountViewModel ?: viewModel(
         factory = AccountViewModel.Factory(
@@ -176,7 +161,6 @@ fun AcmsCitizenApp(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val consularUiState by activeConsularViewModel.uiState.collectAsStateWithLifecycle()
-    val regUiState by activeRegistrationViewModel.uiState.collectAsStateWithLifecycle()
     val accountUiState by activeAccountViewModel.uiState.collectAsStateWithLifecycle()
     val casesUiState by activeCasesViewModel.uiState.collectAsStateWithLifecycle()
     val officialUiState by activeOfficialFormViewModel.uiState.collectAsStateWithLifecycle()
@@ -189,7 +173,6 @@ fun AcmsCitizenApp(
     val navController = rememberNavController()
 
     LaunchedEffect(uiState.language) {
-        activeRegistrationViewModel.setLanguage(uiState.language)
         activeAccountViewModel.setLanguage(uiState.language)
         activeCasesViewModel.setLanguage(uiState.language)
         activeOfficialFormViewModel.setLanguage(uiState.language)
@@ -280,23 +263,8 @@ fun AcmsCitizenApp(
                 }
 
                 composable(AcmsRoutes.ROUTE_REGISTER) {
-                    RegistrationScreen(
-                        uiState = regUiState,
-                        onBiometricConsentChanged = activeRegistrationViewModel::onBiometricConsentChanged,
-                        onPhotoFeeConsentChanged = activeRegistrationViewModel::onPhotoFeeConsentChanged,
-                        onStartChallenge = activeRegistrationViewModel::startBiometricChallenge,
-                        onRestartChallenge = activeRegistrationViewModel::restartChallenge,
-                        onCameraLabelResolved = activeRegistrationViewModel::onCameraLabelResolved,
-                        onTelemetrySample = activeRegistrationViewModel::onTelemetrySample,
-                        onCaptureStage = activeRegistrationViewModel::captureAndSubmitFaceStage,
-                        onTrackChanged = activeRegistrationViewModel::onTrackChanged,
-                        onUpdateForm = activeRegistrationViewModel::updateForm,
-                        onPortraitValidated = activeRegistrationViewModel::onPortraitValidated,
-                        onDocumentBytesSelected = activeRegistrationViewModel::onDocumentImageSelected,
-                        onSubmitRegistrationForm = activeRegistrationViewModel::submitRegistrationForm,
-                        onEmailOtpChanged = activeRegistrationViewModel::onEmailOtpChanged,
-                        onVerifyEmail = activeRegistrationViewModel::verifyEmailCode,
-                        onResendEmail = activeRegistrationViewModel::resendEmailOtp,
+                    CitizenSignup(
+                        language = uiState.language,
                         onProceedToLogin = {
                             viewModel.selectTab(AuthTab.LOGIN)
                             navController.navigate(AcmsRoutes.ROUTE_LOGIN) {
