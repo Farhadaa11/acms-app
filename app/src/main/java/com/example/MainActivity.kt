@@ -71,39 +71,40 @@ class MainActivity : ComponentActivity() {
         val container = AcmsAppContainer(applicationContext)
 
         setContent {
-            val viewModel: LoginViewModel = viewModel(
-                factory = LoginViewModel.Factory(
-                    authRepository = container.authRepository,
-                    sessionStorage = container.sessionStore,
-                    systemHealthRepository = container.systemHealthRepository,
-                    sessionManager = container.sessionManager,
-                ),
-            )
-            val consularViewModel: ConsularServicesViewModel = viewModel(
-                factory = ConsularServicesViewModel.Factory(container.consularRepository),
-            )
-            val accountViewModel: AccountViewModel = viewModel(
-                factory = AccountViewModel.Factory(
-                    repository = container.accountRepository,
-                    descriptorExtractor = container.faceDescriptorExtractor,
-                ),
-            )
-            val casesViewModel: CasesViewModel = viewModel(
-                factory = CasesViewModel.Factory(repository = container.casesRepository),
-            )
-            val officialFormViewModel: OfficialFormViewModel = viewModel(
-                factory = OfficialFormViewModel.Factory(repository = container.officialAndBillingRepository),
-            )
-            val billingViewModel: BillingViewModel = viewModel(
-                factory = BillingViewModel.Factory(repository = container.officialAndBillingRepository),
-            )
-            val portalWorkspaceViewModel: AppointmentsAndTransfersViewModel = viewModel(
-                factory = AppointmentsAndTransfersViewModel.Factory(repository = container.portalFeaturesRepository),
-            )
-            val biometricVerifyViewModel: BiometricVerifyViewModel = viewModel(
-                factory = BiometricVerifyViewModel.Factory(repository = container.portalFeaturesRepository),
-            )
             AcmsCitizenTheme {
+                if (!UpdateGate(container.sessionStore)) return@AcmsCitizenTheme
+                val viewModel: LoginViewModel = viewModel(
+                    factory = LoginViewModel.Factory(
+                        authRepository = container.authRepository,
+                        sessionStorage = container.sessionStore,
+                        systemHealthRepository = container.systemHealthRepository,
+                        sessionManager = container.sessionManager,
+                    ),
+                )
+                val consularViewModel: ConsularServicesViewModel = viewModel(
+                    factory = ConsularServicesViewModel.Factory(container.consularRepository),
+                )
+                val accountViewModel: AccountViewModel = viewModel(
+                    factory = AccountViewModel.Factory(
+                        repository = container.accountRepository,
+                        descriptorExtractor = container.faceDescriptorExtractor,
+                    ),
+                )
+                val casesViewModel: CasesViewModel = viewModel(
+                    factory = CasesViewModel.Factory(repository = container.casesRepository),
+                )
+                val officialFormViewModel: OfficialFormViewModel = viewModel(
+                    factory = OfficialFormViewModel.Factory(repository = container.officialAndBillingRepository),
+                )
+                val billingViewModel: BillingViewModel = viewModel(
+                    factory = BillingViewModel.Factory(repository = container.officialAndBillingRepository),
+                )
+                val portalWorkspaceViewModel: AppointmentsAndTransfersViewModel = viewModel(
+                    factory = AppointmentsAndTransfersViewModel.Factory(repository = container.portalFeaturesRepository),
+                )
+                val biometricVerifyViewModel: BiometricVerifyViewModel = viewModel(
+                    factory = BiometricVerifyViewModel.Factory(repository = container.portalFeaturesRepository),
+                )
                 AcmsCitizenApp(
                     viewModel = viewModel,
                     consularViewModel = consularViewModel,
