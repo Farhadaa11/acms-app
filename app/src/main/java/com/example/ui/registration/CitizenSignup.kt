@@ -328,7 +328,8 @@ fun CitizenSignup(
                                     }
                                 }
                                 else -> {
-                                    Text(s.registrationCompletedBody)
+                                    if (state.reviewStatus != null) IdentityReviewCard(state.reviewStatus, l, state.reviewNote)
+                                    else Text(s.registrationCompletedBody)
                                     Action(s.proceedToLoginButton, onProceedToLogin)
                                 }
                             }

@@ -69,7 +69,7 @@ sealed interface RegisterSubmitOutcome {
 }
 
 sealed interface EmailVerifyOutcome {
-    data class Verified(val next: String?, val message: String?) : EmailVerifyOutcome
+    data class Verified(val next: String?, val message: String?, val status: String? = null, val token: String? = null) : EmailVerifyOutcome
     data class ApiError(val envelope: ApiErrorEnvelope) : EmailVerifyOutcome
     data object NetworkUnavailable : EmailVerifyOutcome
     data object ServerUnavailable : EmailVerifyOutcome
@@ -85,6 +85,7 @@ sealed interface EmailResendOutcome {
 }
 
 interface AcmsRegistrationRepository {
+    suspend fun identityStatus(token: String): Map<String, String?> = emptyMap()
     suspend fun startFaceChallenge(): RegistrationChallengeOutcome
     suspend fun submitFaceStep(request: FaceStepRequest): FaceStepOutcome
     suspend fun submitRegistration(request: RegisterRequest): RegisterSubmitOutcome
@@ -101,6 +102,7 @@ class RegistrationRepository(
     private val apiService: RegistrationApiService,
 ) : AcmsRegistrationRepository {
 
+    override suspend fun identityStatus(token: String) = apiService.identityStatus(mapOf("token" to token))
     private val mutex = Mutex()
 
     override suspend fun startFaceChallenge(): RegistrationChallengeOutcome {
@@ -242,7 +244,7 @@ class RegistrationRepository(
                 ),
             )
             if (res.emailVerified) {
-                EmailVerifyOutcome.Verified(next = res.next, message = res.message)
+                EmailVerifyOutcome.Verified(next = res.next, message = res.message, status = res.identityVerificationStatus, token = res.reviewToken)
             } else {
                 EmailVerifyOutcome.ServerUnavailable
             }
@@ -304,8 +306,9 @@ class RegistrationRepository(
         if (!InputValidator.validateEmail(req.email)) return "email"
         if (!req.photo.startsWith("data:image/")) return "photo"
         if (req.photoDescriptor.size != 128 || req.photoDescriptor.any { !it.isFinite() }) return "photoDescriptor"
-        if (isAfghanTrack) {
-            val doc = req.docDescriptor ?: return "docDescriptor"
+        if (req.documentPhoto.isNullOrBlank()) return "docDescriptor"
+        if (req.docDescriptor != null) {
+            val doc = req.docDescriptor
             if (doc.size != 128 || doc.any { !it.isFinite() }) return "docDescriptor"
         }
         return null

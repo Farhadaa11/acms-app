@@ -376,6 +376,7 @@ private object UnconfiguredRegistrationApiService : RegistrationApiService {
     override suspend fun resendEmailVerification(request: EmailResendRequest): EmailResendResponse =
         error("ACMS_BASE_URL is not configured.")
 
+    override suspend fun identityStatus(body: Map<String, String>): Map<String, String?> = error("No identity service")
     override suspend fun verifyEmail(request: EmailVerifyRequest): EmailVerifyResponse =
         error("ACMS_BASE_URL is not configured.")
 }

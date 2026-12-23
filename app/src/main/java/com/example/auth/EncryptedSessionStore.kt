@@ -38,6 +38,8 @@ data class UserSession(
     val username: String = "",
     val active: Boolean = true,
     val deviceId: String? = null,
+    val identityVerificationStatus: String? = null,
+    val identityVerificationNote: String? = null,
 )
 
 data class LoginPreferencesSnapshot(
@@ -186,6 +188,7 @@ class EncryptedSessionStore(
             encodeField(session.username),
             session.active.toString(),
             encodeField(session.deviceId.orEmpty()),
+            encodeField(session.identityVerificationStatus.orEmpty()),
         ).joinToString("|")
 
         val encrypted = encryptWithKeystore(payload)
@@ -210,7 +213,7 @@ class EncryptedSessionStore(
         }
 
         val parts = decrypted.split("|")
-        if (parts.size !in setOf(3, 6, 9, 10)) {
+        if (parts.size !in setOf(3, 6, 9, 10, 11)) {
             clearSession()
             return null
         }
@@ -254,6 +257,7 @@ class EncryptedSessionStore(
             username = username,
             active = active,
             deviceId = deviceId,
+            identityVerificationStatus = parts.getOrNull(10)?.let { decodeField(it).ifBlank { null } },
         )
     }
 

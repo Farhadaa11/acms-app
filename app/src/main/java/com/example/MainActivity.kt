@@ -327,6 +327,14 @@ fun AcmsCitizenApp(
                 }
 
                 composable(AcmsRoutes.ROUTE_PORTAL) {
+                    val status = uiState.session?.identityVerificationStatus
+                    LaunchedEffect(status) {
+                        viewModel.refreshCurrentUser()
+                        while (status == "PENDING" || status == "UNDER_REVIEW") {
+                            kotlinx.coroutines.delay(15000)
+                            viewModel.refreshCurrentUser()
+                        }
+                    }
                     PortalHomeScreen(
                         uiState = uiState,
                         onLogout = viewModel::logout,

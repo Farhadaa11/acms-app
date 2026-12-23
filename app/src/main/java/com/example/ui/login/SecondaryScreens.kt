@@ -471,6 +471,12 @@ fun PortalHomeScreen(
                     )
                     val session = uiState.session
                     if (session != null) {
+                        if (session.identityVerificationStatus != null && session.identityVerificationStatus != "APPROVED") {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            com.example.ui.registration.IdentityReviewCard(
+                                session.identityVerificationStatus, uiState.language, session.identityVerificationNote,
+                            )
+                        }
                         if (session.username.isNotBlank()) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(

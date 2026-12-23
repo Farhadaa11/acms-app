@@ -74,6 +74,7 @@ data class RegisterRequest(
     @Json(name = "consent") val consent: Boolean,
     @Json(name = "photoFeeConsent") val photoFeeConsent: Boolean,
     @Json(name = "challengeId") val challengeId: String,
+    @Json(name = "documentPhoto") val documentPhoto: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -110,6 +111,8 @@ data class EmailVerifyResponse(
     @Json(name = "next") val next: String? = null,
     @Json(name = "message") val message: String? = null,
     @Json(name = "requestId") val requestId: String? = null,
+    @Json(name = "reviewToken") val reviewToken: String? = null,
+    @Json(name = "identityVerificationStatus") val identityVerificationStatus: String? = null,
 )
 
 /**
@@ -131,6 +134,10 @@ interface RegistrationApiService {
     @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
     @POST("auth/email/resend")
     suspend fun resendEmailVerification(@Body request: EmailResendRequest): EmailResendResponse
+
+    @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
+    @POST("auth/email/status")
+    suspend fun identityStatus(@Body body: Map<String, String>): Map<String, String?>
 
     @Headers("${AcmsAuthHeaderInterceptor.HEADER_INTERNAL_NO_AUTH}: true")
     @POST("auth/email/verify")

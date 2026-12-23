@@ -85,6 +85,8 @@ data class AuthMeUser(
     @Json(name = "fullName") val fullName: String = "",
     @Json(name = "role") val role: String = "",
     @Json(name = "active") val active: Boolean = false,
+    @Json(name = "identityVerificationStatus") val identityVerificationStatus: String? = null,
+    @Json(name = "identityVerificationNote") val identityVerificationNote: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

@@ -90,6 +90,9 @@ data class RegistrationUiState(
     val photoDescriptor: List<Double>? = null,
     val docDescriptor: List<Double>? = null,
     val hasDocumentImage: Boolean = false,
+    val documentPhoto: String? = null,
+    val reviewStatus: String? = null,
+    val reviewNote: String? = null,
     val fieldErrors: Map<String, String> = emptyMap(),
     val emailOtpCode: String = "",
     val registeredEmail: String = "",
@@ -122,6 +125,7 @@ class RegistrationViewModel(
     private val repository: AcmsRegistrationRepository,
     private val descriptorExtractor: FaceDescriptorExtractor,
     initialLanguage: AcmsLanguage = AcmsLanguage.DARI,
+    private val encodeDocument: suspend (ByteArray) -> String = ::documentImage,
 ) : ViewModel() {
 
     private val _uiState =
@@ -528,41 +532,22 @@ class RegistrationViewModel(
     }
 
     fun onDocumentImageSelected(bytes: ByteArray) {
+        if (_uiState.value.isSubmitting) return
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isSubmitting = true,
-                    localErrorKey = null,
-                    hasDocumentImage = true,
-                    docDescriptor = null,
-                    biometricBannerKind = BiometricBannerKind.NONE,
-                    fieldErrors = it.fieldErrors - "docDescriptor",
-                )
+            _uiState.update { it.copy(isSubmitting = true, localErrorKey = null, hasDocumentImage = false,
+                documentPhoto = null, docDescriptor = null, fieldErrors = it.fieldErrors - "docDescriptor") }
+            val image = try { encodeDocument(bytes) } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                _uiState.update { it.copy(isSubmitting = false, localErrorKey = "photo_error") }
+                return@launch
             }
-            when (val extracted = descriptorExtractor.extractDocumentDescriptor(bytes)) {
-                is FaceExtractionResult.PhotoDescriptorReady -> {
-                    _uiState.update {
-                        it.copy(isSubmitting = false, docDescriptor = extracted.descriptor)
-                    }
-                }
-                is FaceExtractionResult.BlockedByExternalProvider -> {
-                    _uiState.update {
-                        it.copy(
-                            biometricBannerKind = BiometricBannerKind.EXTERNAL_PROVIDER_BLOCKED,
-                            isSubmitting = false,
-                            localErrorKey = extracted.reasonCode,
-                        )
-                    }
-                }
-                is FaceExtractionResult.Ready -> {
-                    _uiState.update {
-                        it.copy(
-                            isSubmitting = false,
-                            docDescriptor = extracted.descriptors.firstOrNull(),
-                        )
-                    }
-                }
+            val vector = when (val result = descriptorExtractor.extractDocumentDescriptor(bytes)) {
+                is FaceExtractionResult.PhotoDescriptorReady -> result.descriptor
+                is FaceExtractionResult.Ready -> result.descriptors.firstOrNull()
+                else -> null
             }
+            _uiState.update { it.copy(isSubmitting = false, hasDocumentImage = true, documentPhoto = image,
+                docDescriptor = vector?.takeIf { v -> v.size == 128 && v.all(Double::isFinite) }) }
         }
     }
 
@@ -609,9 +594,8 @@ class RegistrationViewModel(
                 email = current.form.email.trim(),
                 photo = portrait.dataUrl,
                 photoDescriptor = photoDesc,
-                docDescriptor =
-                    if (current.form.track == RegistrationTrack.AFGHAN) current.docDescriptor
-                    else null,
+                documentPhoto = current.documentPhoto,
+                docDescriptor = current.docDescriptor,
                 consent = current.biometricConsent,
                 photoFeeConsent = current.photoFeeConsent,
                 challengeId = current.challengeId,
@@ -632,6 +616,7 @@ class RegistrationViewModel(
                             photoDescriptor = null,
                             docDescriptor = null,
                             hasDocumentImage = false,
+                            documentPhoto = null,
                             challengeId = res.challengeId,
                             registeredEmail = res.email,
                             statusMessage = res.message,
@@ -693,8 +678,23 @@ class RegistrationViewModel(
                         it.copy(
                             isSubmitting = false,
                             stage = RegistrationStage.COMPLETED,
+                            reviewStatus = res.status,
                             statusMessage = res.message,
                         )
+                    }
+                    val token = res.token ?: return@launch
+                    repeat(230) {
+                        delay(15000)
+                        val currentReview = _uiState.value
+                        if (currentReview.stage != RegistrationStage.COMPLETED || currentReview.reviewStatus !in setOf("PENDING", "UNDER_REVIEW")) return@launch
+                        try {
+                            val latest = repository.identityStatus(token)
+                            val status = latest["status"] ?: return@launch
+                            _uiState.update { it.copy(reviewStatus=status, reviewNote=latest["note"]) }
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            if (e is retrofit2.HttpException && e.code() == 410) return@launch
+                        }
                     }
                 }
                 is EmailVerifyOutcome.ApiError -> applyApiError(res.envelope)
@@ -813,7 +813,7 @@ class RegistrationViewModel(
         if (f.email.trim().length > 191 || !InputValidator.validateEmail(f.email))
             errors["email"] = "email"
         if (state.portraitPhoto == null || state.photoDescriptor == null) errors["photo"] = "photo"
-        if (f.track == RegistrationTrack.AFGHAN && state.docDescriptor == null) {
+        if (state.documentPhoto == null) {
             errors["docDescriptor"] = "docDescriptor"
         }
         return errors

@@ -334,6 +334,8 @@ class AuthRepository(
             userId = user.id,
             username = user.username,
             active = user.active,
+            identityVerificationStatus = user.identityVerificationStatus,
+            identityVerificationNote = user.identityVerificationNote,
             deviceId = deviceId,
         )
         persistSession(session)
@@ -407,6 +409,8 @@ class AuthRepository(
                 userId = user.id,
                 username = user.username,
                 active = user.active,
+                identityVerificationStatus = user.identityVerificationStatus,
+                identityVerificationNote = user.identityVerificationNote,
             )
             persistSession(updated)
             CurrentUserOutcome.Authenticated(user = user, session = updated)

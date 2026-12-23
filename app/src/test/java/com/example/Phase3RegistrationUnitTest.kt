@@ -156,6 +156,7 @@ class Phase3RegistrationUnitTest {
             override suspend fun resendEmailVerification(request: EmailResendRequest) =
                 EmailResendResponse(challengeId = "ch_email_3")
 
+            override suspend fun identityStatus(body: Map<String, String>): Map<String, String?> = error("No identity service")
             override suspend fun verifyEmail(request: EmailVerifyRequest) =
                 EmailVerifyResponse(emailVerified = true, next = "biometric_enrollment")
         }
@@ -194,7 +195,7 @@ class Phase3RegistrationUnitTest {
         val accepted = repo.submitFaceStep(validFaceReq)
         assertTrue(accepted is FaceStepOutcome.Accepted)
 
-        // Unchecked consent or missing Afghan docDescriptor rejected locally
+        // Unchecked consent or missing document photo rejected locally
         val validPhoto = (RegistrationPhotoValidator.validateBytesWithDimensions(validJpegBytes(), 600, 800) as PhotoValidationResult.Valid)
         val missingDocRes = repo.submitRegistration(
             RegisterRequest(
@@ -246,7 +247,8 @@ class Phase3RegistrationUnitTest {
                 email = "ahmad@example.com",
                 photo = validPhoto.dataUrl,
                 photoDescriptor = vector128(),
-                docDescriptor = vector128(0.4),
+                documentPhoto = "data:image/jpeg;base64,ZmFrZQ==",
+                docDescriptor = null,
                 consent = true,
                 photoFeeConsent = true,
                 challengeId = "ch_reg_1",
@@ -298,10 +300,11 @@ class Phase3RegistrationUnitTest {
                 override suspend fun resendEmailVerification(request: EmailResendRequest) =
                     EmailResendResponse(challengeId = "ch_email_11")
 
+                override suspend fun identityStatus(body: Map<String, String>): Map<String, String?> = mapOf("status" to "APPROVED")
                 override suspend fun verifyEmail(request: EmailVerifyRequest): EmailVerifyResponse {
                     assertEquals("ch_email_11", request.challengeId)
                     assertEquals("654321", request.code)
-                    return EmailVerifyResponse(emailVerified = true, next = "biometric_enrollment")
+                    return EmailVerifyResponse(emailVerified = true, next = "biometric_enrollment", identityVerificationStatus = "PENDING", reviewToken = "test")
                 }
             }
 
@@ -326,7 +329,7 @@ class Phase3RegistrationUnitTest {
                     FaceExtractionResult.PhotoDescriptorReady(vector128(0.7))
             }
 
-            val vm = RegistrationViewModel(RegistrationRepository(api), extractor)
+            val vm = RegistrationViewModel(RegistrationRepository(api), extractor, encodeDocument = { "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(it) })
             // Consents must NEVER be pre-checked
             assertFalse(vm.uiState.value.biometricConsent)
             assertFalse(vm.uiState.value.photoFeeConsent)
@@ -389,6 +392,7 @@ class Phase3RegistrationUnitTest {
             vm.onDocumentImageSelected(validJpegBytes())
             vm.onPhotoFeeConsentChanged(true)
             advanceUntilIdle()
+            assertTrue(vm.uiState.value.documentPhoto?.startsWith("data:image/jpeg;base64,") == true)
 
             vm.submitRegistrationForm()
             advanceUntilIdle()
@@ -406,6 +410,7 @@ class Phase3RegistrationUnitTest {
             vm.verifyEmailCode()
             advanceUntilIdle()
             assertEquals(RegistrationStage.COMPLETED, vm.uiState.value.stage)
+            assertEquals("APPROVED", vm.uiState.value.reviewStatus)
         } finally {
             Dispatchers.resetMain()
         }

@@ -430,8 +430,7 @@ fun RegistrationIdentityFormSection(
                 }
             }
 
-            if (form.track == RegistrationTrack.AFGHAN) {
-                // Document photo picker (required for AFGHAN track docDescriptor)
+            // The reviewer needs the full document, even without a detectable face.
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -460,7 +459,7 @@ fun RegistrationIdentityFormSection(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (uiState.docDescriptor != null)
+                        if (uiState.hasDocumentImage)
                             Icon(
                                 Icons.Rounded.CheckCircle,
                                 contentDescription = strings.documentPhotoSectionTitle,
@@ -489,7 +488,7 @@ fun RegistrationIdentityFormSection(
                                     .testTag("pick_document_photo_button"),
                         ) {
                             Text(
-                                if (uiState.docDescriptor != null)
+                                if (uiState.hasDocumentImage)
                                     strings.replaceDocumentPhotoButton
                                 else strings.pickDocumentPhotoButton
                             )
@@ -497,8 +496,7 @@ fun RegistrationIdentityFormSection(
                     }
                 }
 
-                // Unchecked-by-default explicit consents
-            }
+
             ConsentCheckboxRow(
                 checked = uiState.photoFeeConsent,
                 label = strings.photoFeeConsentCheckbox,
