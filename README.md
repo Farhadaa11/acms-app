@@ -5,7 +5,6 @@
 **سامانه جامع خدمات قونسلی شهروندان — امارت اسلامی افغانستان**  
 **Afghan Consular Management System (ACMS) Mobile Portal — Islamic Emirate of Afghanistan**
 
-[![Download APK](https://img.shields.io/badge/Download-ACMS--Citizen.apk-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://acms.example/downloads/ACMS-Citizen.apk)
 
 [![Android CI](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml)
 
