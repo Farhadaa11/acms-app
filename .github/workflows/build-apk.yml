@@ -21,6 +21,11 @@ on:
         required: false
         default: ""
         type: string
+      confirm_web_publish:
+        description: "Type PUBLISH to deploy the signed APK to the website download path"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -158,3 +163,97 @@ jobs:
           files: |
             ${{ steps.stage.outputs.apk }}
             ${{ steps.stage.outputs.apk }}.sha256
+
+
+  publish-web-apk:
+    name: Publish verified APK to website
+    needs: ci-verify
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_web_publish == 'PUBLISH'
+    runs-on: ubuntu-latest
+    environment: android-production
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate deployment secrets
+        env:
+          ACMS_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ACMS_UPLOAD_KEYSTORE_BASE64 }}
+          ACMS_STORE_PASSWORD: ${{ secrets.ACMS_STORE_PASSWORD }}
+          ACMS_KEY_PASSWORD: ${{ secrets.ACMS_KEY_PASSWORD }}
+          ACMS_BASE_URL: ${{ secrets.ACMS_BASE_URL }}
+          ACMS_DEPLOY_HOST: ${{ secrets.ACMS_DEPLOY_HOST }}
+          ACMS_DEPLOY_USER: ${{ secrets.ACMS_DEPLOY_USER }}
+          ACMS_DEPLOY_PRIVATE_KEY: ${{ secrets.ACMS_DEPLOY_PRIVATE_KEY }}
+          ACMS_DEPLOY_KNOWN_HOSTS: ${{ secrets.ACMS_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in ACMS_UPLOAD_KEYSTORE_BASE64 ACMS_STORE_PASSWORD ACMS_KEY_PASSWORD ACMS_DEPLOY_HOST ACMS_DEPLOY_USER ACMS_DEPLOY_PRIVATE_KEY ACMS_DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret: $name"
+              exit 1
+            fi
+          done
+          case "${ACMS_BASE_URL}" in
+            https://*) ;;
+            *) echo "::error::ACMS_BASE_URL must use HTTPS."; exit 1 ;;
+          esac
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK build tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing key and release configuration
+        env:
+          ACMS_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ACMS_UPLOAD_KEYSTORE_BASE64 }}
+          ACMS_BASE_URL: ${{ secrets.ACMS_BASE_URL }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${ACMS_UPLOAD_KEYSTORE_BASE64}" | base64 -d > my-upload-key.jks
+          chmod 600 my-upload-key.jks
+          printf 'ACMS_BASE_URL=%s\\n' "${ACMS_BASE_URL}" > .env
+          chmod 600 .env
+
+      - name: Build signed universal APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.ACMS_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ACMS_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Configure pinned SSH deployment identity
+        env:
+          ACMS_DEPLOY_PRIVATE_KEY: ${{ secrets.ACMS_DEPLOY_PRIVATE_KEY }}
+          ACMS_DEPLOY_KNOWN_HOSTS: ${{ secrets.ACMS_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "${ACMS_DEPLOY_PRIVATE_KEY}" > ~/.ssh/acms_deploy
+          printf '%s\\n' "${ACMS_DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/acms_deploy ~/.ssh/known_hosts
+
+      - name: Publish website APK and atomic update manifest
+        env:
+          DEPLOY_KEY: ~/.ssh/acms_deploy
+          ACMS_DEPLOY_HOST: ${{ secrets.ACMS_DEPLOY_HOST }}
+          ACMS_DEPLOY_USER: ${{ secrets.ACMS_DEPLOY_USER }}
+          ANDROID_BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/36.0.0
+        run: |
+          set -euo pipefail
+          scripts/publish-android.sh app/build/outputs/apk/release/app-release.apk "${ACMS_DEPLOY_USER}@${ACMS_DEPLOY_HOST}"
+
+      - name: Remove signing and SSH material
+        if: always()
+        run: rm -f my-upload-key.jks .env ~/.ssh/acms_deploy
