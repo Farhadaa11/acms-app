@@ -47,7 +47,7 @@ set -euo pipefail
 cd /var/www/ACMS
 trap 'rm -f "$1"' EXIT
 echo "$4  $1" | sha256sum -c -
-install -d -m755 android
+install -d -m755 android front/public/downloads/android front/public/downloads
 exec 9>.android-release-lock
 flock -x 9
 if test -f android/latest.json; then
@@ -64,6 +64,9 @@ printf '{"versionCode":%s,"size":%s,"sha256":"%s"}\n' "$2" "$3" "$4" > android/.
 chmod 644 android/.next.json
 cp "android/citizen-$2.apk" .website-apk
 mv .website-apk "$target"
+# Publish the manifest through Next.js public/ for /downloads/android/latest.json.
+cp android/.next.json front/public/downloads/android/.next.json
+mv front/public/downloads/android/.next.json front/public/downloads/android/latest.json
 mv android/.next.json android/latest.json
 cat android/latest.json
 REMOTE
