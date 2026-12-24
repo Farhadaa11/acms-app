@@ -5,8 +5,8 @@
 **سامانه جامع خدمات قونسلی شهروندان — امارت اسلامی افغانستان**  
 **Afghan Consular Management System (ACMS) Mobile Portal — Islamic Emirate of Afghanistan**
 
-[![Download APK](https://img.shields.io/badge/Download-ACMS--Citizen.apk-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
-[![View Assets](https://img.shields.io/badge/APK%20Folder-assets%2F-0D47A1?style=for-the-badge&logo=github&logoColor=white)](./assets/ACMS-Citizen.apk)
+[![Download APK](https://img.shields.io/badge/Download-ACMS--Citizen.apk-1B5E20?style=for-the-badge&logo=android&logoColor=white)](https://acms.example/downloads/ACMS-Citizen.apk)
+
 [![Android CI](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml)
 
 **طراحی و توسعه / Developed by:** **مهندس فرهاد علیزهی (Eng. Farhad Alizahi)**
@@ -17,19 +17,19 @@
 
 ## 📥 دانلود مستقیم اپلیکیشن (Download APK)
 
-فایل نصبی به‌روزشده اپلیکیشن به‌صورت مستقیم در پوشه `assets/` قرار دارد و با کلیک روی لینک زیر بلافاصله از گیت‌هاب دانلود می‌شود:
+فایل APK فقط پس از ساخت، امضای انتشار و بررسی صحت، از مسیر دانلود وب‌سایت منتشر می‌شود. فایل باینری APK را در مخزن سورس نگهداری نمی‌کنیم:
 
 - **دانلود مستقیم فایل APK (Direct Download):**  
-  👉 [ACMS-Citizen.apk](https://github.com/Farhadaa11/acms-app/raw/HEAD/assets/ACMS-Citizen.apk)
+  👉 لینک دانلود رسمی: `https://YOUR-ACMS-DOMAIN/downloads/ACMS-Citizen.apk` (دامنهٔ واقعی وب‌سایت را جایگزین کنید)
 - **مشاهده فایل در مخزن:**  
-  👉 [assets/ACMS-Citizen.apk](./assets/ACMS-Citizen.apk)
+  فایل APK فقط پس از انتشار موفق در سرور در دسترس خواهد بود.
 - **بیلدهای خودکار گیت‌هاب (GitHub Actions CI & Releases):**  
   👉 [Android CI & Gated Release](https://github.com/Farhadaa11/acms-app/actions/workflows/build-apk.yml)
 
-**اطلاعات فایل فعلی (`assets/ACMS-Citizen.apk`):**
+**مشخصات APK:**
 - **شناسه برنامه (`applicationId`):** `com.aistudio.applet.kyluqn`
 - **حداقل اندروید:** Android 7.0 (API 24) — **هدف:** Android 16 (API 36)
-- **SHA-256:** `8c7434a398c1b4201860159ec76a6410bee7f3e462cea82d671dc9fed74cac22`
+- SHA-256 و حجم واقعی هر نسخه در `downloads/android/latest.json` منتشر می‌شود؛ هش ثابت و قدیمی در مستندات قرار نمی‌گیرد.
 
 > **نحوه نصب روی اندروید:** پس از دانلود `ACMS-Citizen.apk`، فایل را باز کرده و در صورت درخواست سیستم، گزینه **Install from Unknown Sources** (نصب از منابع ناشناس) را تأیید کنید.
 
@@ -83,7 +83,7 @@ cd acms-app
 ```
 
 فایل خروجی APK در مسیر زیر ساخته می‌شود:  
-`app/build/outputs/apk/debug/app-debug.apk` (و نسخه منتشرشده در `assets/ACMS-Citizen.apk`)
+`app/build/outputs/apk/debug/app-debug.apk` (و APK امضاشده پس از انتشار در مسیر دانلود وب‌سایت قرار می‌گیرد)
 
 ---
 
