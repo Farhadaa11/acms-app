@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.net.http.SslError
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -724,7 +725,9 @@ private fun HardenedAcmsWebView(
                     @Suppress("DEPRECATION")
                     allowUniversalAccessFromFileURLs = false
                     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                    safeBrowsingEnabled = true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        safeBrowsingEnabled = true
+                    }
                     setSupportMultipleWindows(false)
                     javaScriptCanOpenWindowsAutomatically = false
                     builtInZoomControls = false
