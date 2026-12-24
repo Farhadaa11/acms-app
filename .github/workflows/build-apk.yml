@@ -223,7 +223,7 @@ jobs:
           set -euo pipefail
           printf '%s' "${ACMS_UPLOAD_KEYSTORE_BASE64}" | base64 -d > my-upload-key.jks
           chmod 600 my-upload-key.jks
-          printf 'ACMS_BASE_URL=%s\\n' "${ACMS_BASE_URL}" > .env
+          printf 'ACMS_BASE_URL=%s\n' "${ACMS_BASE_URL}" > .env
           chmod 600 .env
 
       - name: Build signed universal APK
@@ -240,8 +240,8 @@ jobs:
         run: |
           set -euo pipefail
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "${ACMS_DEPLOY_PRIVATE_KEY}" > ~/.ssh/acms_deploy
-          printf '%s\\n' "${ACMS_DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          printf '%s\n' "${ACMS_DEPLOY_PRIVATE_KEY}" > ~/.ssh/acms_deploy
+          printf '%s\n' "${ACMS_DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/acms_deploy ~/.ssh/known_hosts
 
       - name: Publish website APK and atomic update manifest
