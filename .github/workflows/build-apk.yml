@@ -249,7 +249,6 @@ jobs:
           DEPLOY_KEY: ~/.ssh/acms_deploy
           ACMS_DEPLOY_HOST: ${{ secrets.ACMS_DEPLOY_HOST }}
           ACMS_DEPLOY_USER: ${{ secrets.ACMS_DEPLOY_USER }}
-          ANDROID_BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/36.0.0
         run: |
           set -euo pipefail
           scripts/publish-android.sh app/build/outputs/apk/release/app-release.apk "${ACMS_DEPLOY_USER}@${ACMS_DEPLOY_HOST}"
