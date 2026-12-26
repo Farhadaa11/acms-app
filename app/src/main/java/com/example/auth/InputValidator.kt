@@ -124,12 +124,12 @@ object InputValidator {
      */
     fun validateRegistrationPassword(raw: String): PasswordValidationError? {
         if (raw.isEmpty()) return PasswordValidationError.EMPTY
-        if (raw.length < MIN_REGISTRATION_PASSWORD_LENGTH) return PasswordValidationError.TOO_SHORT
+        if (raw.codePointCount(0, raw.length) < MIN_REGISTRATION_PASSWORD_LENGTH) return PasswordValidationError.TOO_SHORT
         if (raw.toByteArray(StandardCharsets.UTF_8).size > MAX_BCRYPT_BYTES) {
             return PasswordValidationError.TOO_LONG_BYTES
         }
-        val hasLetter = raw.any { it.isLetter() }
-        val hasDigit = raw.any { it.isDigit() }
+        val hasLetter = raw.any { it in 'a'..'z' || it in 'A'..'Z' }
+        val hasDigit = raw.any { it in '0'..'9' }
         if (!hasLetter || !hasDigit) return PasswordValidationError.MISSING_LETTER_OR_DIGIT
         return null
     }
@@ -196,6 +196,14 @@ object InputValidator {
 
     fun validatePostalCode(raw: String): Boolean =
         POSTAL_CODE_REGEX.matches(normalizeDigits(raw.trim()))
+
+    fun validateBirthDate(raw: String): Boolean {
+        val iso = normalizeDigits(raw.trim())
+        if (!validateIsoDate(iso) || iso < "1900-01-01") return false
+        val format = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        format.isLenient = false
+        return runCatching { format.parse(iso)!! <= java.util.Date() }.getOrDefault(false)
+    }
 
     fun validateIsoDate(raw: String): Boolean =
         ISO_DATE_REGEX.matches(normalizeDigits(raw.trim()))

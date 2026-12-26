@@ -7,6 +7,19 @@ import org.junit.Test
 
 class NativeRegistrationTest {
     @Test
+    fun registrationErrorsReturnToTheCorrectPage() {
+        val errors = com.example.core.network.AcmsErrorParser.parseJsonBody(
+            """{"fields":{"email":"TAKEN","documentPhoto":"INVALID"}}""", 422
+        ).errors
+        assertEquals(listOf("TAKEN"), errors["email"])
+        assertEquals(1, com.example.ui.registration.registrationPage("email"))
+        assertEquals(2, com.example.ui.registration.registrationPage("documentPhoto"))
+        assertEquals(0, com.example.ui.registration.registrationPage("dateOfBirth"))
+        assertNotNull(com.example.auth.InputValidator.validateRegistrationPassword("Password۱۲۳"))
+        assertNull(com.example.auth.InputValidator.validateRegistrationPassword("Password123"))
+    }
+
+    @Test
     fun followsBothOrdersAndRequiresReturnToCenter() {
         for ((stage, pair) in
             listOf(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +47,7 @@ fun CitizenSignup(
     val s = AcmsRegistrationStringCatalog.forLanguage(language)
     val l = language
     LaunchedEffect(language) { vm.setLanguage(language) }
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(0) }
     val step =
         when (state.stage) {
             RegistrationStage.CONSENT_AND_CHALLENGE -> page
@@ -56,6 +55,18 @@ fun CitizenSignup(
             RegistrationStage.COMPLETED -> 5
             else -> 3
         }
+    // A field error belongs on the editable page, never on the camera summary.
+    LaunchedEffect(state.fieldErrors, step, state.stage) {
+        if (step <= 3 && state.fieldErrors.isNotEmpty() &&
+            (state.stage == RegistrationStage.IDENTITY_FORM ||
+                state.stage == RegistrationStage.CONSENT_AND_CHALLENGE)) {
+            val target = state.fieldErrors.keys.minOf(::registrationPage)
+            if (step > target) {
+                page = target
+                if (state.stage == RegistrationStage.IDENTITY_FORM) vm.editProfile()
+            }
+        }
+    }
     var resume by remember { mutableStateOf(false) }
     if (resume) {
         var email by remember { mutableStateOf("") }
@@ -220,8 +231,12 @@ fun CitizenSignup(
                                             "یو روښانه انځور له یوه مخ سره غوره کړئ.",
                                             "Choose a clear image with one face.",
                                         )
-                                    state.localErrorKey == "invalid_otp" ||
-                                        state.fieldErrors.isNotEmpty() -> s.fieldInvalidError
+                                    state.localErrorKey == "invalid_otp" -> s.fieldInvalidError
+                                    "password" in state.fieldErrors -> s.passwordPolicyHint
+                                    "photo" in state.fieldErrors -> s.photoRequiredError
+                                    "docDescriptor" in state.fieldErrors -> s.docDescriptorRequiredError
+                                    "consent" in state.fieldErrors || "photoFeeConsent" in state.fieldErrors -> s.consentRequiredError
+                                    state.fieldErrors.isNotEmpty() -> s.fieldInvalidError
                                     state.localErrorKey != null ->
                                         l.tr(
                                             "ارتباط برقرار نشد. دوباره تلاش کنید.",

@@ -90,7 +90,7 @@ object AcmsErrorParser {
         }
 
         val errorsMap = linkedMapOf<String, List<String>>()
-        val errorsObj = root["errors"] as? Map<*, *>
+        val errorsObj = root["errors"] as? Map<*, *> ?: root["fields"] as? Map<*, *>
         if (errorsObj != null) {
             for ((rawKey, value) in errorsObj) {
                 val key = rawKey?.toString()?.takeIf { it.isNotBlank() } ?: continue

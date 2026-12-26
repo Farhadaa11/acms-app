@@ -338,7 +338,39 @@ class Phase3RegistrationUnitTest {
             vm.startBiometricChallenge()
             assertEquals("consent_required", vm.uiState.value.localErrorKey)
 
+            vm.updateForm({
+                it.copy(
+                    fullName = "Farhad Alizai",
+                    fatherName = "Mohammad",
+                    phone = "+989123456789",
+                    dateOfBirth = "1995-04-12",
+                    gender = CitizenGender.MALE,
+                    residenceCountry = "IR",
+                    residenceCity = "Tehran",
+                    address = "Street 10, No 4",
+                    postalCode = "1234567890",
+                    identityDocumentType = IdentityDocType.TAZKIRA,
+                    identityDocumentNumber = "TZ-998877",
+                    username = "farhad.alizai",
+                    password = "Password123",
+                    confirmPassword = "Password123",
+                    email = "farhad@example.com",
+                )
+            })
+            vm.onPortraitValidated(
+                RegistrationPhotoValidator.validateBytesWithDimensions(validJpegBytes(), 600, 800),
+            )
+            vm.onDocumentImageSelected(validJpegBytes())
+            vm.onPhotoFeeConsentChanged(true)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.documentPhoto?.startsWith("data:image/jpeg;base64,") == true)
+
             vm.onBiometricConsentChanged(true)
+            vm.updateForm({ it.copy(dateOfBirth = "2025-02-29") })
+            assertFalse(vm.validatePage(2))
+            assertEquals(setOf("dateOfBirth"), vm.uiState.value.fieldErrors.keys)
+            vm.updateForm({ it.copy(dateOfBirth = "۱۹۹۵-۰۴-۱۲") })
+            assertTrue(vm.validatePage(2))
             vm.startBiometricChallenge()
             advanceUntilIdle()
             assertEquals(RegistrationStage.FACE_NEUTRAL, vm.uiState.value.stage)
@@ -367,33 +399,8 @@ class Phase3RegistrationUnitTest {
             // Fill form
             vm.onTrackChanged(RegistrationTrack.AFGHAN)
             assertEquals("AF", vm.uiState.value.form.nationality)
-            vm.updateForm({
-                it.copy(
-                    fullName = "Farhad Alizai",
-                    fatherName = "Mohammad",
-                    phone = "+989123456789",
-                    dateOfBirth = "1995-04-12",
-                    gender = CitizenGender.MALE,
-                    residenceCountry = "IR",
-                    residenceCity = "Tehran",
-                    address = "Street 10, No 4",
-                    postalCode = "1234567890",
-                    identityDocumentType = IdentityDocType.TAZKIRA,
-                    identityDocumentNumber = "TZ-998877",
-                    username = "farhad.alizai",
-                    password = "Password123",
-                    confirmPassword = "Password123",
-                    email = "farhad@example.com",
-                )
-            })
-            vm.onPortraitValidated(
-                RegistrationPhotoValidator.validateBytesWithDimensions(validJpegBytes(), 600, 800),
-            )
-            vm.onDocumentImageSelected(validJpegBytes())
-            vm.onPhotoFeeConsentChanged(true)
-            advanceUntilIdle()
-            assertTrue(vm.uiState.value.documentPhoto?.startsWith("data:image/jpeg;base64,") == true)
-
+            assertEquals("Farhad Alizai", vm.uiState.value.form.fullName)
+            assertEquals("farhad@example.com", vm.uiState.value.form.email)
             vm.submitRegistrationForm()
             advanceUntilIdle()
             assertEquals(RegistrationStage.EMAIL_OTP, vm.uiState.value.stage)

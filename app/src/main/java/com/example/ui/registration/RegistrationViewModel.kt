@@ -53,6 +53,12 @@ enum class BiometricBannerKind {
     LOCKED,
 }
 
+internal fun registrationPage(field: String): Int = when (field) {
+    "username", "password", "confirmPassword", "email" -> 1
+    "photo", "photoDescriptor", "documentPhoto", "docDescriptor", "consent", "photoFeeConsent" -> 2
+    else -> 0
+}
+
 data class RegistrationFormFields(
     val track: RegistrationTrack = RegistrationTrack.AFGHAN,
     val fullName: String = "",
@@ -230,16 +236,8 @@ class RegistrationViewModel(
     }
 
     fun validatePage(page: Int): Boolean {
-        val account = setOf("username", "password", "confirmPassword", "email")
-        val media = setOf("photo", "docDescriptor", "consent", "photoFeeConsent")
-        val errors =
-            validateFormLocally(_uiState.value).filterKeys {
-                when (page) {
-                    1 -> it in account
-                    2 -> it in media
-                    else -> it !in account && it !in media
-                }
-            }
+        // Check the entire draft before opening the camera, including restored pages.
+        val errors = validateFormLocally(_uiState.value).filterKeys { registrationPage(it) <= page }
         _uiState.update { it.copy(fieldErrors = errors) }
         return errors.isEmpty()
     }
@@ -779,7 +777,7 @@ class RegistrationViewModel(
         if (f.fullName.trim().length !in 3..120) errors["fullName"] = "fullName"
         if (f.fatherName.trim().length !in 2..80) errors["fatherName"] = "fatherName"
         if (!InputValidator.validateProfilePhone(f.phone)) errors["phone"] = "phone"
-        if (!InputValidator.validateIsoDate(f.dateOfBirth)) errors["dateOfBirth"] = "dateOfBirth"
+        if (!InputValidator.validateBirthDate(f.dateOfBirth)) errors["dateOfBirth"] = "dateOfBirth"
         if (f.track == RegistrationTrack.AFGHAN && !f.nationality.equals("AF", ignoreCase = true)) {
             errors["nationality"] = "afghan_track"
         } else if (
@@ -812,7 +810,8 @@ class RegistrationViewModel(
         }
         if (f.email.trim().length > 191 || !InputValidator.validateEmail(f.email))
             errors["email"] = "email"
-        if (state.portraitPhoto == null || state.photoDescriptor == null) errors["photo"] = "photo"
+        if (state.portraitPhoto == null || state.photoDescriptor?.size != 128 ||
+            !state.photoDescriptor.all(Double::isFinite)) errors["photo"] = "photo"
         if (state.documentPhoto == null) {
             errors["docDescriptor"] = "docDescriptor"
         }
